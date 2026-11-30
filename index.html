@@ -1,0 +1,3674 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#161920">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="동영상 편집기">
+<title>간편 동영상 편집기</title>
+<style id="appStyle">
+:root {
+  --bg: #0d0f13; --panel: #161920; --panel-2: #1e222b; --panel-3: #262b36;
+  --line: #2a303b; --line-2: #3a4150; --text: #e7e9ee; --muted: #8b93a4;
+  --accent: #4c8dff; --accent-2: #5f9bff; --accent-soft: rgba(76,141,255,.16);
+  --ab: #f5a524; --ab-soft: rgba(245,165,36,.28); --ok: #3ecf8e; --danger: #ff6161; --rec: #ff4d4d;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+body {
+  height: 100dvh;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg); color: var(--text);
+  font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Segoe UI", system-ui, sans-serif;
+  font-size: 13px; -webkit-user-select: none; user-select: none;
+}
+button, input, select { font: inherit; color: inherit; }
+.ico { display: block; flex: none; }
+.spacer { flex: 1; }
+.dim { color: var(--muted); font-size: 12px; }
+kbd {
+  display: inline-block; min-width: 22px; padding: 1px 6px; margin: 0 1px; text-align: center;
+  border-radius: 5px; background: var(--panel-3); border: 1px solid var(--line-2); border-bottom-width: 2px;
+  font-family: inherit; font-size: 11.5px; color: var(--text);
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes blink { 50% { opacity: .25; } }
+@keyframes flash { 0% { opacity: .55; } 100% { opacity: 0; } }
+
+/* ---------- 버튼·입력 ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 12px; border-radius: 7px; white-space: nowrap; cursor: pointer;
+  background: var(--panel-2); border: 1px solid var(--line);
+  transition: background .12s, border-color .12s, color .12s;
+}
+.btn:hover { background: var(--panel-3); border-color: var(--line-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn.primary:hover { background: var(--accent-2); }
+.btn.sm { height: 28px; padding: 0 9px; font-size: 12px; }
+.btn.lg { height: 42px; padding: 0 20px; font-size: 14px; border-radius: 9px; }
+.btn.on { background: var(--accent-soft); border-color: var(--accent); color: #d4e3ff; }
+.btn.ghost { background: transparent; border-color: transparent; }
+.btn.ghost:hover { background: var(--panel-2); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.busy .ico { animation: spin 1s linear infinite; }
+.ibtn {
+  width: 34px; height: 34px; display: inline-grid; place-items: center; cursor: pointer;
+  border-radius: 8px; background: transparent; border: 1px solid transparent; color: var(--text);
+}
+.ibtn:hover { background: var(--panel-2); border-color: var(--line); }
+.ibtn.sm { width: 28px; height: 28px; }
+.ibtn.play { width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: #fff; margin: 0 4px; }
+.ibtn.play:hover { background: var(--accent-2); border-color: transparent; }
+select {
+  height: 30px; padding: 0 8px; border-radius: 7px; cursor: pointer;
+  background: var(--panel-2); border: 1px solid var(--line); font-size: 12.5px;
+}
+select:hover { border-color: var(--line-2); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
+.seg button {
+  height: 26px; padding: 0 10px; border: 0; border-radius: 6px; cursor: pointer;
+  background: transparent; color: #aab1bf; font-size: 12px; white-space: nowrap;
+}
+.seg button:hover { color: var(--text); background: var(--panel-2); }
+.seg button.on { background: var(--accent); color: #fff; }
+.switch { position: relative; display: inline-block; flex: none; width: 36px; height: 20px; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch i { position: absolute; inset: 0; border-radius: 10px; background: #3a4150; cursor: pointer; transition: background .15s; }
+.switch i::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; transition: transform .15s;
+}
+.switch input:checked + i { background: var(--accent); }
+.switch input:checked + i::after { transform: translateX(16px); }
+input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; height: 20px; cursor: pointer; margin: 0; }
+input[type=range]:focus { outline: none; }
+input[type=range]::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--p, 50%), #323846 var(--p, 50%));
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.5);
+}
+input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: #323846; }
+input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+
+/* ---------- 위쪽 막대 ---------- */
+.topbar {
+  position: relative; z-index: 20; display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap;
+  padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; letter-spacing: -.2px; margin-right: 6px; }
+.brand .ico { color: var(--accent); }
+#btnView .lay-ico { color: var(--accent); display: grid; }
+#btnView .chev { color: var(--muted); }
+.tb-sep { width: 1px; height: 22px; background: var(--line); margin: 0 2px; }
+
+/* ---------- 팝업(설정 상자) ---------- */
+.popover {
+  position: fixed; z-index: 58; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; padding: 14px 16px;
+  border-radius: 12px; background: var(--panel); border: 1px solid var(--line-2); box-shadow: 0 16px 50px rgba(0,0,0,.55);
+}
+.pop-title { font-weight: 700; font-size: 13px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.pop-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 10px; }
+.pop-row > .lbl { color: #b9bfcb; font-size: 12.5px; white-space: nowrap; }
+.pop-row.col { flex-direction: column; align-items: flex-start; gap: 6px; }
+.pop-sep { height: 1px; background: var(--line); margin: 14px 0 2px; }
+.pop-hint { margin-top: 8px; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+.pop-sub { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; color: #b9bfcb; font-size: 12px; }
+.pop-sub select { height: 26px; font-size: 12px; }
+.layout-grid { display: grid; grid-template-columns: repeat(4, 84px); gap: 6px; }
+.lg-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 4px 7px; cursor: pointer;
+  border-radius: 8px; border: 1px solid transparent; background: var(--bg); color: #6f7787; font-size: 11px;
+}
+.lg-btn span { color: #aab1bf; white-space: nowrap; }
+.lg-btn:hover { border-color: var(--line-2); color: var(--text); }
+.lg-btn.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.lg-btn.on span { color: #d4e3ff; }
+
+/* ---------- 화면(무대) ---------- */
+#mainArea { flex: 1; min-height: 0; position: relative; display: flex; }
+#stageWrap { flex: 1; min-width: 0; min-height: 0; position: relative; display: grid; place-items: center; }
+#stage { position: relative; background: #000; box-shadow: 0 0 0 1px var(--line), 0 10px 40px rgba(0,0,0,.35); }
+body.dragging #stage { box-shadow: 0 0 0 2px var(--accent), 0 10px 40px rgba(0,0,0,.35); }
+#stage.flash::after { content: ""; position: absolute; inset: 0; z-index: 20; background: #fff; opacity: 0; pointer-events: none; animation: flash .35s ease-out; }
+
+.cell { position: absolute; overflow: hidden; background: #000; container-type: inline-size; }
+.cell::after { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.cell video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; transform-origin: 50% 50%; }
+#stage.fit-cover .cell video { object-fit: cover; }
+.cell:not(.has-video) video { visibility: hidden; }
+.cell.has-video { cursor: pointer; }
+.cell.zoomed { cursor: grab; }
+.cell.panning { cursor: grabbing; }
+.cell.swap-src { opacity: .4; }
+.cell.swap-target::before, .cell.drop.has-video::before {
+  position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 10px; text-align: center; font-weight: 600;
+  background: rgba(76,141,255,.25); box-shadow: inset 0 0 0 2px var(--accent);
+}
+.cell.swap-target::before { content: "여기와 자리 바꾸기"; }
+.cell.drop.has-video::before { content: "놓으면 이 칸의 영상을 바꿉니다"; }
+#stage.solo .cell:not(.solo-cell) { visibility: hidden; }
+#stage.solo .cell.solo-cell { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; }
+
+.empty {
+  position: absolute; inset: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; padding: 8px; text-align: center; cursor: pointer; color: var(--muted);
+  border: 1.5px dashed #343b48; border-radius: 10px; transition: .15s;
+}
+.empty:hover, .cell.drop .empty { border-color: var(--accent); color: #d4e3ff; background: rgba(76,141,255,.06); }
+.empty-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.empty-sub { font-size: 12px; }
+@container (max-width: 220px) { .empty-sub { display: none; } .empty-title { font-size: 12px; } }
+.cell.has-video .empty { display: none; }
+
+.cell-top, .cell-bottom {
+  position: absolute; left: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 3px;
+  padding: 6px; transition: opacity .15s; cursor: default;
+}
+.cell-top { top: 0; }
+.cell-top::before {
+  content: ""; position: absolute; inset: 0 0 -12px 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(rgba(0,0,0,.78), rgba(0,0,0,0)); opacity: 0; transition: opacity .15s;
+}
+.cell-top .fname, .cell-top .cbtn { opacity: 0; transition: opacity .15s; }
+.cell-bottom { bottom: 0; justify-content: center; background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.78)); padding-top: 18px; opacity: 0; }
+.cell:hover .cell-top::before, .cell:hover .cell-top .fname, .cell:hover .cell-top .cbtn, .cell:hover .cell-bottom,
+.cell.touch-show .cell-top::before, .cell.touch-show .cell-top .fname, .cell.touch-show .cell-top .cbtn, .cell.touch-show .cell-bottom,
+.cell.renaming .cell-top .fname { opacity: 1; }
+.cell:not(.has-video) .cell-top, .cell:not(.has-video) .cell-bottom { display: none; }
+.tag {
+  flex: none; height: 20px; min-width: 20px; padding: 0 5px; border-radius: 5px; display: grid; place-items: center;
+  background: rgba(0,0,0,.62); font-size: 11px; font-weight: 700; pointer-events: none; white-space: nowrap;
+}
+.tag.num { pointer-events: auto; cursor: grab; }
+.tag.num:hover { background: var(--accent); }
+.tag.ind-vol { color: #8fd0a6; }
+.tag.ind-flip, .tag.ind-sync { color: #ffd38a; font-weight: 600; }
+.fname {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 12px; color: #d9dde5; margin-left: 4px; text-align: left; cursor: text;
+}
+.fname input.rename {
+  width: 100%; height: 22px; padding: 0 6px; border-radius: 5px; border: 1px solid var(--accent);
+  background: rgba(13,15,19,.92); color: var(--text); font-size: 12px; -webkit-user-select: text; user-select: text;
+}
+.cbtn {
+  height: 26px; min-width: 26px; padding: 0 5px; display: inline-grid; place-items: center; cursor: pointer;
+  border-radius: 6px; border: 1px solid rgba(255,255,255,.12); background: rgba(20,22,28,.72); font-size: 11px;
+}
+.cbtn:hover { background: rgba(60,66,80,.9); }
+.cbtn.on { color: #fff; background: rgba(76,141,255,.75); border-color: transparent; }
+.cbtn.danger:hover { background: rgba(255,97,97,.8); }
+.cbtn.t { font-variant-numeric: tabular-nums; }
+.cell-bottom .lbl { font-size: 11px; color: #c4c9d3; margin-right: 3px; }
+.offv { min-width: 52px; text-align: center; font-size: 11.5px; font-variant-numeric: tabular-nums; color: #c4c9d3; }
+.offv.nz { color: var(--ab); font-weight: 700; }
+.zoom-chip {
+  display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding-left: 8px;
+  border-left: 1px solid rgba(255,255,255,.2); font-size: 11.5px; color: #9fc2ff; font-variant-numeric: tabular-nums;
+}
+@container (max-width: 320px) { .cell-bottom .lbl, .cbtn.big { display: none; } }
+@container (max-width: 240px) { .fname { visibility: hidden; } .tag.ind-sync { display: none; } }
+.cell-status {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; pointer-events: none;
+  padding: 4px 10px; border-radius: 6px; background: rgba(0,0,0,.6); font-size: 12px; color: #c4c9d3; white-space: nowrap;
+}
+.cell-status:empty { display: none; }
+.cell-label {
+  position: absolute; left: 8px; bottom: 8px; z-index: 2; max-width: calc(100% - 16px); padding: 3px 9px;
+  border-radius: 6px; background: rgba(0,0,0,.6); font-size: 12.5px; font-weight: 700;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; transition: opacity .15s;
+}
+#stage:not(.show-labels) .cell-label, .cell-label:empty { display: none; }
+.cell:hover .cell-label { opacity: 0; }
+
+#countdown { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; pointer-events: none; }
+#countdown .cd { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 26px; border-radius: 14px; background: rgba(0,0,0,.55); }
+#countdown .num { font-size: 56px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+#countdown .lab { font-size: 12px; color: #c4c9d3; }
+
+/* 처음 화면 */
+#welcome { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; overflow: auto; }
+.wl-card {
+  width: min(760px, 100%); padding: 34px 30px 26px; border-radius: 18px; text-align: center;
+  border: 2px dashed #343b48; background: rgba(22,25,32,.6); transition: border-color .15s, background .15s;
+}
+body.dragging .wl-card { border-color: var(--accent); background: rgba(76,141,255,.07); }
+.wl-icon { width: 64px; height: 64px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 18px; background: var(--accent-soft); color: var(--accent); }
+.wl-card h2 { margin: 0 0 6px; font-size: 20px; }
+.wl-card p { margin: 0 0 18px; color: #aab1bf; }
+.wl-feats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 26px; text-align: left; }
+.wl-feat { padding: 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+.wl-feat .ico { color: var(--accent); margin-bottom: 8px; }
+.wl-feat b { display: block; font-size: 13px; margin-bottom: 3px; }
+.wl-feat span { color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+@media (max-width: 900px) { .wl-feats { grid-template-columns: repeat(2, 1fr); } }
+
+/* 미니 창이 열려 있을 때 메인 화면 */
+#pipPlaceholder { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #aab1bf; }
+#pipPlaceholder .ph { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 420px; line-height: 1.6; }
+#pipPlaceholder .ph > .ico { color: var(--accent); }
+#pipPlaceholder h3 { margin: 0; color: var(--text); font-size: 17px; }
+
+/* ---------- 아래 조작부 ---------- */
+.controls { display: flex; flex-direction: column; gap: 8px; padding: 6px 16px 12px; background: var(--panel); border-top: 1px solid var(--line); }
+.timeline-row { display: flex; align-items: center; gap: 12px; }
+.time { font-variant-numeric: tabular-nums; font-size: 12.5px; min-width: 66px; text-align: center; }
+.time.dim { color: var(--muted); }
+#timeline { position: relative; flex: 1; height: 44px; cursor: pointer; touch-action: none; }
+#timeline.disabled { pointer-events: none; opacity: .5; }
+#timeline .track { position: absolute; left: 0; right: 0; top: 24px; height: 6px; border-radius: 3px; background: #2a303b; overflow: hidden; }
+#timeline.has-wave .track { top: 16px; height: 28px; border-radius: 5px; background: #161a21; }
+#waveBase, #waveProg { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+#timeline.has-wave #waveBase, #timeline.has-wave #waveProg { display: block; }
+#timeline.has-wave #tlFill { display: none; }
+#tlFill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+#abRange { position: absolute; top: 0; bottom: 0; z-index: 1; background: rgba(245,165,36,.18); }
+#abRange.active { background: var(--ab-soft); box-shadow: inset 0 0 0 1px rgba(245,165,36,.65); }
+.playhead {
+  position: absolute; top: 20px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; z-index: 3;
+  background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); pointer-events: none;
+}
+#timeline.has-wave .playhead { top: 14px; width: 2px; height: 32px; margin-left: -1px; border-radius: 1px; }
+.marker {
+  position: absolute; top: 0; z-index: 4; transform: translateX(-50%); cursor: ew-resize;
+  padding: 0 5px; height: 15px; line-height: 15px; border-radius: 3px;
+  background: var(--ab); color: #1d1300; font-size: 10px; font-weight: 800;
+}
+.marker::after { content: ""; position: absolute; left: 50%; top: 15px; width: 2px; height: 15px; margin-left: -1px; background: var(--ab); }
+#timeline.has-wave .marker::after { height: 29px; }
+#hoverTime {
+  position: absolute; bottom: 46px; transform: translateX(-50%); z-index: 6; pointer-events: none;
+  padding: 3px 7px; border-radius: 5px; background: #000; border: 1px solid var(--line-2);
+  font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.ctrl-row { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
+.cgroup { display: flex; align-items: center; gap: 6px; }
+.clabel { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.vsep { width: 1px; height: 26px; background: var(--line); }
+.transport .ibtn { color: #cfd4dd; }
+#speedVal { min-width: 46px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.presets { display: flex; gap: 3px; }
+.pill {
+  height: 24px; padding: 0 7px; border-radius: 12px; cursor: pointer; font-size: 11.5px; font-variant-numeric: tabular-nums;
+  background: var(--panel-2); border: 1px solid var(--line); color: #c4c9d3;
+}
+.pill:hover { border-color: var(--line-2); color: var(--text); }
+.pill.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+#rngSpeed { width: 120px; }
+#rngVol { width: 80px; }
+
+.practice-row { padding-top: 8px; border-top: 1px solid var(--line); flex-wrap: nowrap; gap: 8px; }
+.loop-title { display: inline-flex; align-items: center; gap: 5px; color: var(--ab); font-weight: 700; white-space: nowrap; margin-right: 2px; }
+.abbox { display: inline-flex; align-items: center; flex: none; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); overflow: hidden; }
+.abbox.set { border-color: rgba(245,165,36,.55); }
+.abbox .nudge { width: 22px; height: 28px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.abbox .nudge:hover { color: var(--text); background: var(--panel-3); }
+.abbox .abset {
+  height: 28px; padding: 0 6px; border: 0; background: transparent; cursor: pointer;
+  display: inline-flex; gap: 5px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.abbox .abset b { color: var(--ab); font-weight: 800; }
+.abbox .abset:hover { background: var(--panel-3); }
+#btnLoop { flex: none; }
+#btnLoop.on { background: rgba(245,165,36,.18); border-color: var(--ab); color: #ffe0a8; }
+#btnLoopOpts { flex: 0 1 auto; min-width: 0; max-width: 270px; }
+#btnLoopOpts .sum { overflow: hidden; text-overflow: ellipsis; }
+#btnLoopOpts .ico:first-child { color: var(--muted); }
+#btnSaveSec { flex: none; }
+.sec-list { display: flex; align-items: center; gap: 5px; overflow-x: auto; min-width: 0; flex: 0 1 auto; scrollbar-width: thin; padding: 1px 0; }
+.sec-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 3px 0 5px; cursor: pointer;
+  border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); white-space: nowrap; font-size: 12px;
+}
+.sec-chip:hover { border-color: var(--line-2); }
+.sec-chip.on { border-color: var(--ab); background: rgba(245,165,36,.14); }
+.sec-key {
+  min-width: 17px; height: 17px; padding: 0 3px; border-radius: 4px; display: grid; place-items: center;
+  background: var(--panel-3); color: #c4c9d3; font-size: 10px; font-weight: 700;
+}
+.sec-chip.on .sec-key { background: var(--ab); color: #1d1300; }
+.sec-time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 11px; }
+.sec-x { width: 18px; height: 18px; display: grid; place-items: center; border: 0; border-radius: 4px; background: transparent; color: var(--muted); cursor: pointer; opacity: 0; }
+.sec-chip:hover .sec-x { opacity: 1; }
+.sec-x:hover { background: rgba(255,97,97,.85); color: #fff; }
+.sec-chip input { width: 92px; height: 20px; padding: 0 4px; border-radius: 4px; border: 1px solid var(--accent); background: var(--bg); color: var(--text); font-size: 12px; -webkit-user-select: text; user-select: text; }
+.sec-empty { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+#loopInfo { flex: none; color: var(--ab); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 1180px) { #btnLoopOpts .sum { display: none; } .presets .pill:nth-child(1), .presets .pill:nth-child(7) { display: none; } }
+
+/* ---------- 대화 상자 ---------- */
+.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(4,5,8,.62); backdrop-filter: blur(2px); }
+.dialog {
+  width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto;
+  padding: 20px 22px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 24px 70px rgba(0,0,0,.55);
+}
+.dialog.wide { width: min(880px, calc(100vw - 32px)); }
+.dialog h3 { margin: 0 0 16px; font-size: 16px; }
+.dialog h4 { margin: 0 0 8px; font-size: 13px; color: var(--accent); }
+.field { display: grid; grid-template-columns: 78px 1fr; align-items: start; gap: 10px; margin-bottom: 13px; }
+.field > label:first-child { color: var(--muted); font-size: 12.5px; padding-top: 6px; }
+.field .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 30px; }
+.field .col { display: flex; flex-direction: column; gap: 8px; padding-top: 5px; }
+.radio { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; line-height: 1.4; }
+.radio.disabled { opacity: .4; cursor: not-allowed; }
+.radio select { height: 26px; }
+.dest { padding: 4px 10px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notes { margin: 6px 0 0; padding: 12px 14px 12px 28px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: #b9bfcb; font-size: 12.5px; line-height: 1.7; }
+.notes b { color: var(--text); }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.rec-head { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; margin-bottom: 12px; }
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--rec); animation: blink 1s infinite; flex: none; }
+#recPreview { display: grid; place-items: center; background: #000; border-radius: 8px; overflow: hidden; height: 240px; }
+#recPreview canvas { max-width: 100%; max-height: 240px; display: block; }
+#recPipNote { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 10px; background: var(--accent-soft); border: 1px solid rgba(76,141,255,.35); line-height: 1.6; }
+#recPipNote .ico { color: var(--accent); }
+.bar { height: 6px; border-radius: 3px; background: #2a303b; margin: 14px 0 8px; overflow: hidden; }
+#recBar { height: 100%; width: 0; background: var(--rec); transition: width .2s linear; }
+.help-cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 26px; }
+.help-cols ol, .help-cols ul { margin: 0 0 14px; padding-left: 20px; line-height: 1.75; color: #c9ced8; }
+.help-cols b { color: var(--text); }
+.keys { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.keys td { padding: 5px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.keys td:first-child { width: 118px; white-space: nowrap; }
+@media (max-width: 760px) { .help-cols { grid-template-columns: 1fr; } }
+
+#toast {
+  position: fixed; left: 50%; bottom: 180px; z-index: 56; max-width: min(640px, calc(100vw - 40px));
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 16px; border-radius: 9px;
+  background: #252a34; border: 1px solid var(--line-2); box-shadow: 0 8px 30px rgba(0,0,0,.4); line-height: 1.5;
+  opacity: 0; transform: translate(-50%, 8px); transition: opacity .2s, transform .2s; pointer-events: none;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+#toast.show.has-action { pointer-events: auto; }
+#toast .spin { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); border-top-color: #fff; animation: spin .8s linear infinite; }
+#toast .toast-act { flex: none; height: 26px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent-soft); color: #d4e3ff; cursor: pointer; font-size: 12px; font-weight: 600; }
+#toast .toast-act:hover { background: var(--accent); color: #fff; }
+
+/* ---------- 미니 창 (항상 위 작은 창) ---------- */
+.pip-body { background: #000; }
+.pip-body #stage { box-shadow: none; }
+.pip-body .main-only { display: none !important; }
+.pip-ctrl { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 6px 8px 8px; background: var(--panel); border-top: 1px solid var(--line); }
+.pip-tl { position: relative; height: 14px; cursor: pointer; touch-action: none; }
+.pip-ctrl[data-mode=export] .pip-tl { pointer-events: none; }
+.pip-track { position: absolute; left: 0; right: 0; top: 5px; height: 4px; border-radius: 2px; background: #2a303b; overflow: hidden; }
+.pip-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+.pip-ctrl[data-mode=export] .pip-fill { background: var(--rec); }
+.pip-ab { position: absolute; top: 0; bottom: 0; background: var(--ab-soft); }
+.pip-head { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #fff; pointer-events: none; }
+.pip-row { display: flex; align-items: center; gap: 4px; min-height: 28px; }
+.pip-ctrl[data-mode=mini] .pip-rec, .pip-ctrl[data-mode=export] .pip-mini { display: none; }
+.pip-time { margin-left: 4px; font-size: 12px; color: #c4c9d3; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pbtn {
+  height: 26px; min-width: 26px; padding: 0 7px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+  border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2); font-size: 12px; white-space: nowrap;
+}
+.pbtn:hover { background: var(--panel-3); }
+.pbtn.on { background: var(--accent-soft); border-color: var(--accent); color: #d4e3ff; }
+.pbtn.icon { padding: 0; width: 28px; }
+.pip-rate { min-width: 42px; text-align: center; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pip-rec-text { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pip-thumb { display: grid; place-items: center; }
+.pip-thumb canvas { display: block; height: 34px; width: auto; max-width: 90px; border-radius: 4px; background: #000; }
+.pip-toast { padding: 5px 8px; border-radius: 6px; background: #252a34; font-size: 12px; text-align: center; }
+@media (max-width: 440px) { .pip-row .hide-narrow, .pip-thumb { display: none; } }
+
+/* =====================================================================
+   v2 추가: 메뉴 · 칸 메뉴 · 카메라 · 휴대폰/터치 화면
+   ===================================================================== */
+.topbar { padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left)); }
+.controls { padding: 6px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.tools-row { display: contents; }
+#btnMenu, #btnCtrlMore { display: none; }
+.cell { -webkit-touch-callout: none; }
+.cbtn.more { display: none; }
+.tag.ind-live { color: #ff9a9a; font-weight: 700; }
+.cell.live .cell-bottom, .cell.live [data-act=mute], .cell.live .ind-vol, .cell.live .ind-sync { display: none !important; }
+.cell.renaming .fname { visibility: visible !important; }
+@container (max-width: 240px) { .tag.ind-flip { display: none; } }
+@container (max-width: 190px) { .tag.ind-live, .tag.ind-vol { display: none; } }
+.cell.renaming .cell-top .tag, .cell.renaming .cell-top .cbtn { display: none !important; }
+
+/* 두 번 톡 표시 */
+.tap-fx {
+  position: absolute; top: 50%; z-index: 7; pointer-events: none; transform: translateY(-50%);
+  padding: 10px 16px; border-radius: 999px; background: rgba(0,0,0,.6); font-weight: 800; font-size: 15px; white-space: nowrap;
+  animation: tapfx .7s ease-out forwards;
+}
+.tap-fx.l { left: 8%; } .tap-fx.r { right: 8%; } .tap-fx.c { left: 50%; transform: translate(-50%, -50%); }
+@keyframes tapfx { 0% { opacity: 0; } 15% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 메뉴 목록 (휴대폰 화면의 ⋯ 버튼) */
+.menu-list { display: flex; flex-direction: column; gap: 2px; min-width: 240px; }
+.menu-item {
+  display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: transparent; cursor: pointer; text-align: left; font-size: 14px;
+}
+.menu-item:hover { background: var(--panel-2); }
+.menu-item .ico { color: var(--accent); }
+.menu-item small { margin-left: auto; color: var(--muted); font-size: 11.5px; }
+
+/* 칸 메뉴 */
+#popCell { width: 350px; }
+.pc-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.pc-head .tag { background: var(--accent); color: #fff; height: 26px; min-width: 26px; font-size: 12px; }
+.pc-name {
+  flex: 1; min-width: 0; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--bg); font-size: 13px; -webkit-user-select: text; user-select: text;
+}
+.pc-name:focus { outline: none; border-color: var(--accent); }
+.pc-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.pc-act {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 60px; padding: 6px 2px;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; font-size: 11.5px; color: #c4c9d3;
+}
+.pc-act:hover { border-color: var(--line-2); color: var(--text); }
+.pc-act.on { background: var(--accent-soft); border-color: var(--accent); color: #d4e3ff; }
+.pc-act.danger:hover { background: rgba(255,97,97,.2); border-color: var(--danger); }
+.pc-sync { display: flex; align-items: center; gap: 4px; width: 100%; }
+.pc-sync button {
+  flex: 1; height: 38px; padding: 0 4px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2);
+  cursor: pointer; font-size: 12px; font-variant-numeric: tabular-nums; display: inline-grid; place-items: center;
+}
+.pc-sync button:hover { background: var(--panel-3); }
+.pc-off { flex: 1.4; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pc-off.nz { color: var(--ab); }
+#popCell.live .pc-only-file { display: none !important; }
+#popCell:not(.live) .pc-only-live { display: none !important; }
+.help-touch { display: none; }
+
+/* ---------- 터치 화면: 손가락으로 누르기 좋게 ---------- */
+@media (hover: none) and (pointer: coarse) {
+  .cell.has-video { touch-action: none; }
+  .cell-top .cbtn { display: none; }
+  .cell-top .cbtn.more { display: inline-grid; opacity: 1; width: 36px; height: 30px; margin-left: auto; background: rgba(20,22,28,.62); }
+  .cell-bottom { display: none !important; }
+  .help-touch { display: block; }
+  .help-keys { display: none; }
+  .ibtn { width: 40px; height: 40px; }
+  .ibtn.sm { width: 36px; height: 36px; }
+  .ibtn.play { width: 52px; height: 52px; }
+  .btn.sm { height: 34px; padding: 0 11px; }
+  .pill { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 15px; }
+  .seg button { height: 32px; padding: 0 12px; }
+  .abbox .nudge { width: 32px; height: 34px; }
+  .abbox .abset { height: 34px; padding: 0 8px; }
+  .sec-chip { height: 34px; }
+  .sec-x { opacity: 1; width: 24px; height: 24px; }
+  .switch { width: 44px; height: 26px; }
+  .switch i { border-radius: 13px; }
+  .switch i::after { width: 22px; height: 22px; }
+  .switch input:checked + i::after { transform: translateX(18px); }
+  input[type=range] { height: 32px; }
+  input[type=range]::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -9px; }
+  input[type=range]::-moz-range-thumb { width: 22px; height: 22px; }
+  select { height: 36px; }
+  .marker { height: 20px; line-height: 20px; padding: 0 9px; font-size: 11px; }
+  .marker::after { top: 20px; height: 10px; }
+  #timeline.has-wave .marker::after { height: 24px; }
+  .menu-item { height: 50px; }
+}
+
+/* ---------- 좁거나 낮은 화면 (휴대폰): 위쪽 막대는 한 줄로, 나머지 기능은 ⋯ 메뉴로 ---------- */
+@media (max-width: 760px), (max-height: 520px) {
+  .topbar {
+    flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
+  }
+  .topbar::-webkit-scrollbar { display: none; }
+  .topbar > * { flex: none; }
+  .brand, .tb-extra { display: none !important; }
+  #btnMenu { display: inline-grid; }
+  .topbar .btn { height: 36px; padding: 0 10px; }
+  #btnView .chev { display: none; }
+}
+/* ---------- 좁은 화면 (휴대폰 세로) ---------- */
+@media (max-width: 760px) {
+  .controls { gap: 6px; padding: 4px max(8px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+  .timeline-row { gap: 6px; }
+  .time { min-width: 0; font-size: 11px; }
+  .main-row { flex-wrap: wrap; gap: 6px 8px; }
+  .main-row > .vsep { display: none; }
+  .transport { flex: 1 1 auto; justify-content: center; gap: 0; }
+  .tools-row { display: flex; flex: 1 1 100%; align-items: center; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .tools-row::-webkit-scrollbar, .practice-row::-webkit-scrollbar { display: none; }
+  .tools-row > * { flex: none; }
+  .tools-row > .spacer { display: none; }
+  .speed-group .clabel { display: none; }
+  #rngSpeed { width: 92px; }
+  #rngVol { display: none; }
+  .practice-row { overflow-x: auto; scrollbar-width: none; gap: 6px; }
+  .practice-row > * { flex: none; }
+  .practice-row .sec-list { overflow: visible; }
+  .practice-row > .spacer { display: none; }
+  .popover {
+    left: 0 !important; right: 0 !important; top: auto !important; bottom: 0; width: auto !important; max-width: none; max-height: 78dvh;
+    border-radius: 18px 18px 0 0; border-bottom: 0; padding: 24px 16px max(18px, env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0,0,0,.5);
+  }
+  .popover::before { content: ""; position: absolute; top: 9px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 2px; background: var(--line-2); }
+  .layout-grid { grid-template-columns: repeat(4, 1fr); }
+  .pop-row { flex-wrap: wrap; }
+  .pop-row > .lbl { white-space: normal; }
+  .menu-list { min-width: 0; }
+  .modal { place-items: end center; }
+  .dialog, .dialog.wide { width: 100%; max-height: 92dvh; border-radius: 18px 18px 0 0; padding: 18px 16px max(18px, env(safe-area-inset-bottom)); }
+  .field { grid-template-columns: 1fr; gap: 6px; }
+  .field > label:first-child { padding-top: 0; }
+  #recPreview { height: 200px; }
+  #welcome { padding: 12px; }
+  .wl-card { padding: 26px 16px 18px; border-radius: 16px; }
+  .wl-card h2 { font-size: 17px; }
+  .wl-feats { gap: 8px; margin-top: 20px; }
+}
+@media (max-width: 400px) { .hide-xs { display: none; } }
+@media (max-width: 760px), (max-height: 520px) { #btnCtrlMore { display: inline-grid; } }
+@media (max-width: 760px) { body.ctrl-min .tools-row, body.ctrl-min .practice-row { display: none; } }
+/* ---------- 낮은 화면 (휴대폰 가로) : 조작부는 접어 두고 필요할 때 펼치기 ---------- */
+@media (max-height: 520px) {
+  .topbar { padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: 4px; }
+  .controls { gap: 4px; padding-top: 2px; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+  body:not(.ctrl-open) .tools-row, body:not(.ctrl-open) .practice-row, body:not(.ctrl-open) .main-row > .vsep { display: none; }
+  .wl-feats { display: none; }
+  .wl-card { padding: 18px 16px; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand" data-icon="film" data-size="20">간편 동영상 편집기</div>
+  <button class="btn primary" id="btnAdd" data-icon="plus" data-size="16" title="영상 파일 열기 (여러 개를 한 번에 고를 수 있어요)"><span class="hide-xs">영상</span> 추가</button>
+  <input type="file" id="fileInput" accept="video/*,.mkv,.mov,.m4v,.avi,.wmv" multiple hidden>
+  <button class="btn" id="btnView" title="화면 분할 · 칸 비율 · 표시 방식 · 칸 이름">
+    <span class="lay-ico" id="viewIcon"></span><span id="viewName">1개</span><span class="chev" data-icon="chevD" data-size="14"></span>
+  </button>
+  <button class="btn tb-extra" id="btnCam" data-icon="webcam" data-size="16" title="카메라로 내 모습을 빈 칸에 띄워서, 영상과 나란히 보며 따라 하기 (K)">카메라</button>
+  <div class="spacer"></div>
+  <button class="btn tb-extra" id="btnSync" data-icon="magic" data-size="16" title="음악 소리를 분석해서 모든 영상의 타이밍을 1번 칸 영상에 자동으로 맞춥니다">자동 싱크</button>
+  <button class="btn tb-extra" id="btnShot" data-icon="camera" data-size="16" title="지금 화면을 사진(PNG)으로 저장 (C)">캡처</button>
+  <button class="btn tb-extra" id="btnPip" data-icon="pip" data-size="16" title="작은 창으로 띄워서 다른 프로그램 위에서 계속 보기 (P)">미니 창</button>
+  <button class="ibtn tb-extra" id="btnHelp" title="사용법 · 단축키 (?)" data-icon="help" data-size="18"></button>
+  <button class="ibtn tb-extra" id="btnFull" title="전체화면 (F)" data-icon="full" data-size="17"></button>
+  <button class="ibtn" id="btnMenu" title="더 보기 — 카메라 · 자동 싱크 · 캡처 · 사용법" data-icon="more" data-size="20"></button>
+  <button class="btn primary" id="btnExport" data-icon="download" data-size="16">내보내기</button>
+</header>
+
+<main id="mainArea">
+  <div id="stageWrap">
+    <div id="stage"></div>
+    <div id="welcome">
+      <div class="wl-card">
+        <div class="wl-icon" data-icon="film" data-size="30"></div>
+        <h2>동영상을 열어 주세요</h2>
+        <p>여러 개를 한 번에 고르면 화면이 자동으로 나뉘어요. PC에서는 이 창에 끌어다 놓아도 돼요.</p>
+        <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap">
+          <button class="btn primary lg" id="btnWelcomeAdd" data-icon="folder" data-size="18">영상 파일 열기</button>
+          <button class="btn lg" id="btnWelcomeCam" data-icon="webcam" data-size="18">카메라 켜기</button>
+        </div>
+        <div class="wl-feats">
+          <div class="wl-feat"><span data-icon="layout" data-size="20"></span><b>나란히 비교</b><span>최대 9개까지 화면 분할, 칸마다 반전·확대</span></div>
+          <div class="wl-feat"><span data-icon="repeat" data-size="20"></span><b>구간 반복 연습</b><span>A·B 구간 지정, 반복할수록 빠르게, 시작 전 카운트다운</span></div>
+          <div class="wl-feat"><span data-icon="magic" data-size="20"></span><b>자동 싱크</b><span>음악 소리로 영상들의 타이밍을 자동으로 맞춤</span></div>
+          <div class="wl-feat"><span data-icon="webcam" data-size="20"></span><b>카메라로 따라 하기</b><span>내 모습을 옆 칸에 띄우고 영상과 함께 녹화</span></div>
+        </div>
+      </div>
+    </div>
+    <div id="countdown" hidden><div class="cd"><div class="num" id="cdNum">3</div><div class="lab" id="cdLab">곧 다시 반복</div></div></div>
+  </div>
+  <div id="pipPlaceholder" hidden>
+    <div class="ph">
+      <span data-icon="pip" data-size="40"></span>
+      <h3>미니 창에서 보고 있어요</h3>
+      <div>작은 창은 다른 프로그램 위에 계속 떠 있어요.<br>아래 조작 버튼과 단축키도 그대로 쓸 수 있습니다.</div>
+      <button class="btn" id="btnPipReturn" data-icon="shrink" data-size="15">메인 창으로 돌아오기</button>
+    </div>
+  </div>
+</main>
+
+<footer class="controls">
+  <div class="timeline-row">
+    <span class="time" id="tCur">00:00.00</span>
+    <div id="timeline" class="disabled">
+      <div class="track"><canvas id="waveBase"></canvas><canvas id="waveProg"></canvas><div id="abRange" hidden></div><div id="tlFill"></div></div>
+      <div class="marker" id="mkA" hidden title="끌어서 A 지점 옮기기 · 클릭하면 이동">A</div>
+      <div class="marker" id="mkB" hidden title="끌어서 B 지점 옮기기 · 클릭하면 이동">B</div>
+      <div class="playhead" id="playhead"></div>
+      <div id="hoverTime" hidden></div>
+    </div>
+    <span class="time dim" id="tDur">00:00.00</span>
+  </div>
+
+  <div class="ctrl-row main-row">
+    <div class="cgroup transport">
+      <button class="ibtn" id="btnToStart" title="처음으로 / 반복 구간 시작으로 (Home)" data-icon="start"></button>
+      <button class="ibtn" id="btnBack" title="5초 뒤로 (←, Shift+← 1초)" data-icon="back5" data-size="20"></button>
+      <button class="ibtn" id="btnFrameBack" title="한 프레임 뒤로 (,)" data-icon="frameBack"></button>
+      <button class="ibtn play" id="btnPlay" title="재생 / 일시정지 (Space)"></button>
+      <button class="ibtn" id="btnFrameFwd" title="한 프레임 앞으로 (.)" data-icon="frameFwd"></button>
+      <button class="ibtn" id="btnFwd" title="5초 앞으로 (→, Shift+→ 1초)" data-icon="fwd5" data-size="20"></button>
+    </div>
+    <button class="ibtn" id="btnCtrlMore" title="속도 · 구간 반복 조작부 펼치기 / 접기"></button>
+    <div class="vsep"></div>
+    <div class="tools-row">
+      <div class="cgroup speed-group">
+        <span class="clabel">속도</span>
+        <input type="range" id="rngSpeed" min="0.1" max="3" step="0.05" value="1" title="재생 속도 (-, = 키 / 0 키로 1배속)">
+        <span id="speedVal">1.00x</span>
+        <div class="presets" id="speedPresets"></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="cgroup">
+        <button class="btn sm" id="btnMirror" title="모든 영상 좌우 반전 — 거울 모드 (M)" data-icon="flipH" data-size="15">좌우 반전</button>
+        <button class="ibtn sm" id="btnVolIcon" title="전체 소리 켜기/끄기"></button>
+        <input type="range" id="rngVol" min="0" max="1" step="0.01" value="1" title="전체 볼륨">
+      </div>
+    </div>
+  </div>
+
+  <div class="ctrl-row practice-row">
+    <span class="loop-title" data-icon="repeat" data-size="14">구간 반복</span>
+    <div class="abbox" id="abA">
+      <button class="nudge" data-nudge="A" data-dir="-1" title="A 지점을 1프레임 앞으로 (Shift: 0.1초)" data-icon="chevL" data-size="14"></button>
+      <button class="abset" id="btnSetA" title="지금 위치를 A(시작) 지점으로 ([)"><b>A</b><span id="aTime">--:--</span></button>
+      <button class="nudge" data-nudge="A" data-dir="1" title="A 지점을 1프레임 뒤로 (Shift: 0.1초)" data-icon="chevR" data-size="14"></button>
+    </div>
+    <div class="abbox" id="abB">
+      <button class="nudge" data-nudge="B" data-dir="-1" title="B 지점을 1프레임 앞으로 (Shift: 0.1초)" data-icon="chevL" data-size="14"></button>
+      <button class="abset" id="btnSetB" title="지금 위치를 B(끝) 지점으로 (])"><b>B</b><span id="bTime">--:--</span></button>
+      <button class="nudge" data-nudge="B" data-dir="1" title="B 지점을 1프레임 뒤로 (Shift: 0.1초)" data-icon="chevR" data-size="14"></button>
+    </div>
+    <button class="btn sm" id="btnLoop" title="구간 반복 켜기/끄기 (L) — A·B가 없으면 전체 반복"><span id="loopLabel">반복 꺼짐</span></button>
+    <button class="btn sm" id="btnLoopOpts" title="반복 방식 · 횟수 · 쉬는 시간 · 점점 빠르게" data-icon="gear" data-size="14"><span class="sum" id="loopSum"></span></button>
+    <button class="ibtn sm" id="btnClearAB" title="A·B 지점 지우기 (\)" data-icon="x" data-size="15"></button>
+    <div class="vsep"></div>
+    <button class="btn sm" id="btnSaveSec" title="지금 A~B 구간을 목록에 저장 (S) — 숫자 키로 바로 불러오기" data-icon="bookmark" data-size="14">구간 저장</button>
+    <div class="sec-list" id="secList"></div>
+    <div class="spacer"></div>
+    <span id="loopInfo"></span>
+  </div>
+</footer>
+
+<!-- 화면 구성 설정 -->
+<div class="popover" id="popView" hidden>
+  <div class="pop-title">화면 분할</div>
+  <div class="layout-grid" id="layoutGrid"></div>
+  <div class="pop-sep"></div>
+  <div class="pop-row"><span class="lbl">칸 비율</span><div class="seg" id="segAspect"></div></div>
+  <div class="pop-row"><span class="lbl">표시 방식</span><div class="seg" id="segFit"></div></div>
+  <div class="pop-row"><span class="lbl">칸 이름 표시</span><label class="switch"><input type="checkbox" id="chkLabels"><i></i></label></div>
+  <div class="pop-hint">칸 이름은 칸 위쪽 이름을 더블클릭해서 바꿀 수 있어요. 왼쪽 위 번호를 끌면 칸끼리 자리를 바꿉니다.</div>
+</div>
+
+<!-- 반복 설정 -->
+<div class="popover" id="popLoop" hidden>
+  <div class="pop-title" data-icon="repeat" data-size="14">반복 · 연습 설정</div>
+  <div class="pop-row col"><span class="lbl">B 지점에 닿으면</span><div class="seg" id="segLoopMode"></div></div>
+  <div class="pop-row"><span class="lbl">반복 횟수</span><div class="seg" id="segLoopCount"></div></div>
+  <div class="pop-row"><span class="lbl">반복 사이 쉬기</span><div class="seg" id="segLoopGap"></div></div>
+  <div class="pop-row"><span class="lbl">재생 누르면 준비 시간 (카운트다운)</span><div class="seg" id="segStartDelay"></div></div>
+  <div class="pop-row"><span class="lbl">카운트다운 소리 (삐-삐-삐)</span><label class="switch"><input type="checkbox" id="chkBeep"><i></i></label></div>
+  <div class="pop-row"><span class="lbl">A 지점보다 먼저 시작</span><div class="seg" id="segPreroll"></div></div>
+  <div class="pop-sep"></div>
+  <div class="pop-row"><span class="lbl"><b>반복할수록 점점 빠르게</b></span><label class="switch"><input type="checkbox" id="chkRamp"><i></i></label></div>
+  <div class="pop-sub" id="rampOpts">
+    처음 <select id="rampStart"></select> 에서 한 번마다 <select id="rampStep"></select> 씩, 최대 <select id="rampMax"></select> 까지
+  </div>
+  <div class="pop-hint">느린 속도로 시작해서 반복할 때마다 조금씩 빨라져요. 어려운 동작을 익힐 때 좋아요.<br>준비 시간을 켜 두면 휴대폰을 세워 두고 자리를 잡을 시간이 생겨요.</div>
+</div>
+
+<!-- 더 보기 메뉴 (좁은 화면) -->
+<div class="popover" id="popMenu" hidden>
+  <div class="menu-list">
+    <button class="menu-item" data-for="btnCam" data-icon="webcam" data-size="20">카메라로 따라 하기</button>
+    <button class="menu-item" data-for="btnSync" data-icon="magic" data-size="20">자동 싱크 <small>음악으로 타이밍 맞추기</small></button>
+    <button class="menu-item" data-for="btnShot" data-icon="camera" data-size="20">지금 화면 캡처</button>
+    <button class="menu-item" data-for="btnPip" data-icon="pip" data-size="20">미니 창</button>
+    <button class="menu-item" data-for="btnFull" data-icon="full" data-size="20">전체화면</button>
+    <button class="menu-item" data-for="btnHelp" data-icon="help" data-size="20">사용법</button>
+  </div>
+</div>
+
+<!-- 칸 메뉴 (⋯ 버튼 · 오른쪽 클릭 · 길게 누르기) -->
+<div class="popover" id="popCell" hidden>
+  <div class="pc-head"><span class="tag" id="pcNum">1</span><input class="pc-name" id="pcName" maxlength="40" placeholder="칸 이름" title="칸 이름 (화면 구성에서 '칸 이름 표시'를 켜면 화면에 보여요)"></div>
+  <div class="pc-acts">
+    <button class="pc-act pc-only-file" data-cact="mute"></button>
+    <button class="pc-act" data-cact="flipH" data-icon="flipH" data-size="20">좌우 반전</button>
+    <button class="pc-act" data-cact="flipV" data-icon="flipV" data-size="20">상하 반전</button>
+    <button class="pc-act" data-cact="solo"></button>
+    <button class="pc-act pc-only-live" data-cact="camswitch" data-icon="swap" data-size="20">카메라 전환</button>
+    <button class="pc-act" data-cact="zoomreset" data-icon="zoom" data-size="20">확대 해제</button>
+    <button class="pc-act" data-cact="pick" data-icon="folder" data-size="20">다른 영상</button>
+    <button class="pc-act danger" data-cact="remove" data-icon="x" data-size="20">비우기</button>
+  </div>
+  <div class="pc-only-file">
+    <div class="pop-sep"></div>
+    <div class="pop-row col">
+      <span class="lbl">싱크 — 이 영상만 앞뒤로 밀어서 타이밍 맞추기</span>
+      <div class="pc-sync">
+        <button data-cact="off" data-v="-0.1" title="0.1초 늦게">−0.1s</button>
+        <button data-cact="off" data-v="-f" title="1프레임 늦게" data-icon="chevL" data-size="16"></button>
+        <span class="pc-off" id="pcOff">0.00s</span>
+        <button data-cact="off" data-v="+f" title="1프레임 빠르게" data-icon="chevR" data-size="16"></button>
+        <button data-cact="off" data-v="0.1" title="0.1초 빠르게">+0.1s</button>
+        <button data-cact="off" data-v="0" title="싱크 초기화">0</button>
+      </div>
+    </div>
+  </div>
+  <div class="pop-hint" id="pcHint">두 손가락으로 벌리면 확대, 확대한 뒤 끌면 이동해요. 왼쪽 위 번호를 끌면 다른 칸과 자리를 바꿔요.</div>
+</div>
+
+<!-- 내보내기 -->
+<div class="modal" id="mExport" hidden>
+  <div class="dialog">
+    <h3>내보내기 — 지금 화면 그대로 영상 파일로 저장</h3>
+    <div class="field">
+      <label>저장 범위</label>
+      <div class="col">
+        <label class="radio"><input type="radio" name="exRange" value="all" checked> 전체 <span class="dim" id="exAllLen"></span></label>
+        <label class="radio" id="exAbWrap"><input type="radio" name="exRange" value="ab" id="exRangeAB"> 지금 반복 구간(A~B) <span class="dim" id="exAbLen"></span></label>
+        <label class="radio" id="exSecWrap"><input type="radio" name="exRange" value="sec" id="exRangeSec"> 저장한 구간 <select id="exSec"></select></label>
+      </div>
+    </div>
+    <div class="field">
+      <label>해상도</label>
+      <div class="row">
+        <select id="exRes">
+          <option value="1280">HD (긴 변 1280)</option>
+          <option value="1920">Full HD (긴 변 1920)</option>
+          <option value="2560">QHD (긴 변 2560)</option>
+          <option value="3840">4K (긴 변 3840)</option>
+        </select>
+        <span class="dim" id="exSize"></span>
+      </div>
+    </div>
+    <div class="field">
+      <label>화질</label>
+      <div class="row"><div class="seg" id="segQ"></div><select id="exFps"><option value="30">30fps</option><option value="60">60fps</option></select></div>
+    </div>
+    <div class="field">
+      <label>포함</label>
+      <div class="col">
+        <label class="radio"><input type="checkbox" id="exAudio"> 소리 (소리가 켜진 칸의 소리)</label>
+        <label class="radio"><input type="checkbox" id="exLabels"> 칸 이름을 글자로 넣기</label>
+      </div>
+    </div>
+    <div class="field" id="exDestField">
+      <label>저장 위치</label>
+      <div class="row">
+        <span class="dest" id="exDest">다운로드 폴더</span>
+        <button class="btn sm" id="exPick" data-icon="folder" data-size="14">위치·이름 직접 정하기…</button>
+        <button class="btn sm ghost" id="exPickReset" hidden>기본으로</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>창 전환</label>
+      <div class="col">
+        <label class="radio" id="exPipWrap"><input type="checkbox" id="exPip"> 작은 창을 띄워 두고 저장 — <b>다른 프로그램을 써도 계속 저장돼요</b></label>
+        <span class="dim" id="exPipNote" hidden>이 브라우저는 작은 창을 지원하지 않아요. 저장하는 동안 이 창을 화면에 띄워 두세요. (최신 크롬·엣지 권장)</span>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>화면 분할, 반전, 확대, 재생 속도(<b id="exRate">1.00x</b>), 싱크가 그대로 반영됩니다.</li>
+      <li>재생하면서 녹화하므로 약 <b id="exEta">0초</b> 걸려요. 형식: <b id="exFmt">-</b></li>
+      <li>자연스럽게 시작되도록 구간보다 0.3초쯤 앞에서부터 저장돼요.</li>
+    </ul>
+    <div class="actions">
+      <button class="btn" id="exCancel">닫기</button>
+      <button class="btn primary" id="exStart" data-icon="download" data-size="15">저장 시작</button>
+    </div>
+  </div>
+</div>
+
+<!-- 저장 진행 -->
+<div class="modal" id="mRec" hidden>
+  <div class="dialog">
+    <div class="rec-head"><span class="rec-dot"></span><span id="recTitle">저장 중…</span> <span id="recPct">0%</span></div>
+    <div id="recPreview"></div>
+    <div id="recPipNote" hidden><span data-icon="pip" data-size="28"></span><div><b>작은 창에서 저장하고 있어요.</b><br>다른 프로그램을 사용해도 저장이 계속됩니다. 작은 창을 닫으면 이 창에서 이어서 저장해요.</div></div>
+    <div class="bar"><div id="recBar"></div></div>
+    <div class="dim" id="recTime"></div>
+    <div class="actions">
+      <button class="btn" id="recCancel">취소 (Esc)</button>
+      <button class="btn primary" id="recStopSave">여기까지 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 도움말 -->
+<div class="modal" id="mHelp" hidden>
+  <div class="dialog wide">
+    <h3>사용법 · 단축키</h3>
+    <div class="help-cols">
+      <div>
+        <h4>이렇게 쓰세요</h4>
+        <ol>
+          <li><b>영상 넣기</b> — 창에 끌어다 놓거나 [영상 추가]. 여러 개면 화면이 자동으로 나뉘어요.</li>
+          <li><b>타이밍 맞추기</b> — [자동 싱크]가 음악 소리로 맞춰 줘요. 미세 조정은 칸 아래 ◀ ▶ (1프레임).</li>
+          <li><b>구간 반복</b> — 재생하면서 <kbd>[</kbd> 로 시작, <kbd>]</kbd> 로 끝을 찍으면 바로 반복. [구간 저장] 해 두면 숫자 키로 불러와요.</li>
+          <li><b>저장</b> — [내보내기]. 작은 창을 띄워 두면 다른 프로그램을 써도 계속 저장돼요.</li>
+          <li><b>따라 하기</b> — [카메라]를 켜면 내 모습이 빈 칸에 나와요. 그대로 [내보내기] 하면 영상과 내 모습이 나란히 녹화돼요.</li>
+        </ol>
+        <h4>칸(영상)마다 할 수 있는 것</h4>
+        <ul>
+          <li>마우스를 올리면: 소리 · 좌우/상하 반전 · 크게 보기 · 교체 · 비우기</li>
+          <li><b>오른쪽 클릭</b>하면 칸 메뉴 (이름 · 싱크 · 반전 · 교체를 한곳에서)</li>
+          <li><b>마우스 휠</b>로 확대, 확대한 상태에서 <b>끌어서</b> 이동</li>
+          <li>왼쪽 위 <b>번호를 끌어</b> 다른 칸과 자리 바꾸기</li>
+          <li>이름을 <b>더블클릭</b>해서 바꾸기 (화면 구성에서 이름 표시)</li>
+        </ul>
+        <h4>알아 두면 좋아요</h4>
+        <ul>
+          <li><b>미니 창</b>: 작은 창이 다른 프로그램 위에 떠 있어서 보면서 따라 하기 좋아요. (PC 크롬·엣지)</li>
+          <li><b>준비 시간</b>: 반복 설정에서 켜면 재생을 누른 뒤 3·5·10초 카운트다운 후 시작해요.</li>
+          <li>창을 내려 두어도 소리와 구간 반복은 계속돼요. 재생 중에는 화면이 꺼지지 않아요.</li>
+          <li>같은 영상들을 다시 열면 싱크·구간·반전·확대가 자동으로 돌아와요.</li>
+        </ul>
+      </div>
+      <div class="help-touch">
+        <h4>휴대폰 · 태블릿 손가락 조작</h4>
+        <table class="keys">
+          <tr><td>한 번 톡</td><td>조작 버튼 보이기 → 한 번 더 톡: 재생 / 일시정지</td></tr>
+          <tr><td>왼쪽 · 오른쪽 두 번 톡</td><td>5초 뒤로 / 앞으로</td></tr>
+          <tr><td>가운데 두 번 톡</td><td>이 칸만 크게 보기 / 원래대로</td></tr>
+          <tr><td>두 손가락 벌리기</td><td>확대 (확대한 뒤 한 손가락으로 끌어서 이동)</td></tr>
+          <tr><td>칸 오른쪽 위 ⋯</td><td>칸 메뉴: 소리 · 반전 · 싱크 · 이름 · 교체</td></tr>
+          <tr><td>번호 끌기</td><td>다른 칸과 자리 바꾸기</td></tr>
+          <tr><td>아래 ⌃ 버튼</td><td>속도 · 구간 반복 조작부 펼치기 / 접기</td></tr>
+        </table>
+        <p class="dim" style="line-height:1.6">휴대폰에서는 영상이 많을수록 버벅일 수 있어요 (4개 이하 권장). 내보내기가 끝나면 [공유 · 앨범에 저장]으로 사진 앱에 넣을 수 있어요.</p>
+      </div>
+      <div class="help-keys">
+        <h4>단축키</h4>
+        <table class="keys">
+          <tr><td><kbd>Space</kbd></td><td>재생 / 일시정지</td></tr>
+          <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>5초 이동 (<kbd>Shift</kbd>: 1초)</td></tr>
+          <tr><td><kbd>,</kbd> <kbd>.</kbd></td><td>한 프레임씩 이동</td></tr>
+          <tr><td><kbd>Shift</kbd>+<kbd>,</kbd> <kbd>.</kbd></td><td>마우스를 올린 칸만 1프레임 싱크 조정</td></tr>
+          <tr><td><kbd>Home</kbd></td><td>처음(또는 반복 시작)으로</td></tr>
+          <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>A / B 지점 찍기 (B를 찍으면 반복 시작)</td></tr>
+          <tr><td><kbd>L</kbd> · <kbd>\</kbd></td><td>반복 켜기/끄기 · A·B 지우기</td></tr>
+          <tr><td><kbd>S</kbd> · <kbd>1</kbd>~<kbd>9</kbd></td><td>구간 저장 · 저장한 구간 불러오기</td></tr>
+          <tr><td><kbd>-</kbd> <kbd>=</kbd> <kbd>0</kbd></td><td>느리게 / 빠르게 / 1배속</td></tr>
+          <tr><td><kbd>M</kbd></td><td>전체 좌우 반전 (거울 모드)</td></tr>
+          <tr><td><kbd>C</kbd> · <kbd>P</kbd> · <kbd>K</kbd></td><td>화면 캡처 · 미니 창 · 카메라</td></tr>
+          <tr><td><kbd>F</kbd> · <kbd>Esc</kbd></td><td>전체화면 · 크게 보기 해제</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="actions"><button class="btn" id="helpClose">닫기</button></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   간편 동영상 편집기 v2 — 설치 없이 쓰는 단일 HTML 파일
+   ===================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const round2 = v => Math.round(v * 100) / 100;
+const round3 = v => Math.round(v * 1000) / 1000;
+
+function fmt(t) {
+  if (!isFinite(t) || t < 0) t = 0;
+  const cs = Math.round(t * 100);
+  const h = Math.floor(cs / 360000), m = Math.floor(cs / 6000) % 60, s = (cs % 6000) / 100;
+  const mm = String(m).padStart(2, '0'), ss = s.toFixed(2).padStart(5, '0');
+  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+function fmtShort(t) {
+  if (!isFinite(t) || t < 0) t = 0;
+  const ds = Math.round(t * 10), m = Math.floor(ds / 600), s = (ds % 600) / 10;
+  return `${m}:${s.toFixed(1).padStart(4, '0')}`;
+}
+function fmtLen(t) {
+  t = Math.max(0, Math.round(t));
+  const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60;
+  return h ? `${h}시간 ${m}분` : m ? `${m}분 ${s}초` : `${s}초`;
+}
+const fmtOff = o => (o > 0 ? '+' : o < 0 ? '−' : '') + Math.abs(o).toFixed(2) + 's';
+function hashStr(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+function stamp() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+/* ---------- 기기 환경 (휴대폰·태블릿 대응) ---------- */
+const touchMQ = matchMedia('(hover: none) and (pointer: coarse)');
+const shortMQ = matchMedia('(max-height: 520px)');
+const isTouch = () => touchMQ.matches;
+// 휴대폰은 메모리가 적어서 아주 큰 파일의 소리 분석은 건너뜀
+const LOW_MEM = isTouch() || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+const MAX_SYNC_BYTES = LOW_MEM ? 700e6 : 1.8e9, MAX_WAVE_BYTES = LOW_MEM ? 250e6 : 900e6;
+function canShareFile(file) { try { return !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch { return false; } }
+// 다운로드 폴더에 저장하고, 휴대폰이면 [공유 · 앨범에 저장] 버튼도 보여 줌 (사진 앱에 넣을 때)
+function saveFile(blob, name, msg, ms = 7000) {
+  download(blob, name);
+  let file = null;
+  try { file = new File([blob], name, { type: blob.type }); } catch {}
+  if (file && isTouch() && canShareFile(file)) {
+    toast(msg, { ms: 15000, action: { label: '공유 · 앨범에 저장', fn: () => navigator.share({ files: [file], title: name }).catch(() => {}) } });
+  } else toast(msg, { ms });
+}
+
+/* ---------- 아이콘 ---------- */
+const ICONS = {
+  play: '<path d="M7 4.6v14.8a1 1 0 0 0 1.52.85l12.2-7.4a1 1 0 0 0 0-1.7L8.52 3.75A1 1 0 0 0 7 4.6z" fill="currentColor" stroke="none"/>',
+  pause: '<rect x="6" y="4" width="4.2" height="16" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.8" y="4" width="4.2" height="16" rx="1.2" fill="currentColor" stroke="none"/>',
+  start: '<path d="M6 5v14"/><path d="M18 6.4v11.2a.8.8 0 0 1-1.25.66L9.6 12.66a.8.8 0 0 1 0-1.32l7.15-5.6A.8.8 0 0 1 18 6.4z" fill="currentColor"/>',
+  back5: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><text x="12.4" y="15.6" font-size="8.5" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none" font-family="Segoe UI, sans-serif">5</text>',
+  fwd5: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><text x="11.6" y="15.6" font-size="8.5" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none" font-family="Segoe UI, sans-serif">5</text>',
+  frameBack: '<path d="M7 5v14"/><path d="M17 6l-6 6 6 6"/>',
+  frameFwd: '<path d="M17 5v14"/><path d="M7 6l6 6-6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  vol: '<path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
+  mute: '<path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="m22 9-6 6M16 9l6 6"/>',
+  flipH: '<path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M12 2v2M12 8v2M12 14v2M12 20v2"/>',
+  flipV: '<path d="M21 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v3"/><path d="M21 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3"/><path d="M2 12h2M8 12h2M14 12h2M20 12h2"/>',
+  swap: '<path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  film: '<rect x="2" y="2" width="20" height="20" rx="2.5"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/>',
+  full: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M16 21h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  pip: '<rect x="2" y="4" width="20" height="16" rx="2.5"/><rect x="11.5" y="11" width="8" height="6" rx="1.2" fill="currentColor" stroke="none"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.2"/>',
+  magic: '<path d="M12 3l1.8 4.4 4.4 1.8-4.4 1.8L12 15.4l-1.8-4.4-4.4-1.8 4.4-1.8z"/><path d="M19 14.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/><path d="M5 15.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/>',
+  chevD: '<path d="m6 9 6 6 6-6"/>',
+  chevL: '<path d="m15 18-6-6 6-6"/>',
+  chevR: '<path d="m9 18 6-6-6-6"/>',
+  expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+  shrink: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
+  undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>',
+  folder: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2z"/>',
+  gear: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+  bookmark: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+  zoom: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/>',
+  webcam: '<circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="2.6"/><path d="M8 21h8M12 17v4"/>',
+  more: '<circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
+  chevU: '<path d="m18 15-6-6-6 6"/>',
+  share: '<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
+};
+function icon(name, size = 18) {
+  return `<svg class="ico" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+}
+document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon, +el.dataset.size || 18)));
+
+/* ---------- 화면 분할 ---------- */
+function grid(cols, rows) {
+  const cells = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) cells.push([c, r, 1, 1]);
+  return cells;
+}
+const LAYOUTS = [
+  { id: '1',  short: '1개',       name: '한 화면',              cols: 1, rows: 1, cells: grid(1, 1) },
+  { id: '2h', short: '좌우 2',    name: '2분할 — 좌우',          cols: 2, rows: 1, cells: grid(2, 1) },
+  { id: '2v', short: '위아래 2',  name: '2분할 — 위아래',        cols: 1, rows: 2, cells: grid(1, 2) },
+  { id: '3h', short: '가로 3',    name: '3분할 — 가로 나란히',   cols: 3, rows: 1, cells: grid(3, 1) },
+  { id: '3v', short: '세로 3',    name: '3분할 — 세로로 쌓기',   cols: 1, rows: 3, cells: grid(1, 3) },
+  { id: '3L', short: '큰 화면+2', name: '3분할 — 큰 화면 + 2',   cols: 2, rows: 2, cells: [[0, 0, 1, 2], [1, 0, 1, 1], [1, 1, 1, 1]] },
+  { id: '4',  short: '4분할',     name: '4분할 (2×2)',           cols: 2, rows: 2, cells: grid(2, 2) },
+  { id: '4h', short: '가로 4',    name: '4분할 — 가로 한 줄',    cols: 4, rows: 1, cells: grid(4, 1) },
+  { id: '6',  short: '6분할',     name: '6분할 (3×2)',           cols: 3, rows: 2, cells: grid(3, 2) },
+  { id: '6v', short: '6분할 세로', name: '6분할 (2×3)',          cols: 2, rows: 3, cells: grid(2, 3) },
+  { id: '8',  short: '8분할',     name: '8분할 (4×2)',           cols: 4, rows: 2, cells: grid(4, 2) },
+  { id: '8v', short: '8분할 세로', name: '8분할 (2×4)',          cols: 2, rows: 4, cells: grid(2, 4) },
+  { id: '9',  short: '9분할',     name: '9분할 (3×3)',           cols: 3, rows: 3, cells: grid(3, 3) },
+];
+const AUTO_LAYOUT = ['1', '2h', '3h', '4', '6', '6', '8', '8', '9'];
+const AUTO_LAYOUT_TALL = ['1', '2v', '3v', '4', '6v', '6v', '8v', '8v', '9']; // 세로로 긴 화면(휴대폰 세로)용
+const MAX = 9;
+function layoutSvg(L, W = 26, H = 18) {
+  const cw = W / L.cols, ch = H / L.rows;
+  const rects = L.cells.map(([c, r, cs, rs]) =>
+    `<rect x="${(c * cw + 1).toFixed(2)}" y="${(r * ch + 1).toFixed(2)}" width="${(cs * cw - 2).toFixed(2)}" height="${(rs * ch - 2).toFixed(2)}" rx="1.4" fill="currentColor"/>`).join('');
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${rects}</svg>`;
+}
+
+/* ---------- 설정 저장 (브라우저에 기억) ---------- */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('vedit2.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('vedit2.' + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem('vedit2.' + k); } catch {} },
+};
+const DEFAULT_PREFS = {
+  aspectKey: 'auto', fit: 'contain', labels: false, volume: 1,
+  loopMode: 'jump', loopCount: 0, loopGap: 0, beep: true, preroll: 0, startDelay: 0,
+  ramp: { on: false, start: 0.5, step: 0.1, max: 1 },
+  ex: { res: isTouch() ? 1280 : 1920, fps: 30, q: 'high', audio: true, labels: true, pip: true },
+};
+const prefs = (() => {
+  const p = Object.assign({}, DEFAULT_PREFS, LS.get('prefs', {}));
+  p.ramp = Object.assign({}, DEFAULT_PREFS.ramp, p.ramp || {});
+  p.ex = Object.assign({}, DEFAULT_PREFS.ex, p.ex || {});
+  return p;
+})();
+let prefsTimer = 0;
+function savePrefs() { clearTimeout(prefsTimer); prefsTimer = setTimeout(() => LS.set('prefs', prefs), 300); }
+
+/* =====================================================================
+   상태
+   ===================================================================== */
+const st = {
+  layout: LAYOUTS[0], layoutAuto: true, order: [0, 1, 2, 3, 4, 5, 6, 7, 8], solo: null,
+  t: 0, total: 0, playing: false, dir: 1, rate: 1,
+  allMuted: false, mirrorAll: false,
+  A: null, B: null, loop: false, loopsDone: 0, gapUntil: 0, lastBeep: -1,
+  sections: [],
+  scrubbing: false, rec: null, waitSince: 0, gateSince: 0,
+  pip: null, pipMode: null, pipOwnedByExport: false,
+  projectKey: null,
+};
+
+const stage = $('#stage'), wrap = $('#stageWrap'), mainArea = $('#mainArea'), welcome = $('#welcome');
+const pipPlaceholder = $('#pipPlaceholder'), countdownEl = $('#countdown'), cdNum = $('#cdNum'), cdLab = $('#cdLab');
+const timeline = $('#timeline'), track = timeline.querySelector('.track'), waveBase = $('#waveBase'), waveProg = $('#waveProg');
+const tCur = $('#tCur'), tDur = $('#tDur'), tlFill = $('#tlFill'), playhead = $('#playhead'), hoverTime = $('#hoverTime');
+const mkA = $('#mkA'), mkB = $('#mkB'), abRange = $('#abRange'), loopInfo = $('#loopInfo');
+const rngSpeed = $('#rngSpeed'), rngVol = $('#rngVol'), btnSync = $('#btnSync'), btnPip = $('#btnPip');
+const secList = $('#secList'), loopSum = $('#loopSum'), toastEl = $('#toast');
+
+/* ---------- 칸(슬롯): 영상 하나당 <video> 하나 ---------- */
+const slots = [];
+for (let i = 0; i < MAX; i++) {
+  const v = document.createElement('video');
+  v.playsInline = true; v.preload = 'auto'; v.muted = true; v.disablePictureInPicture = true; v.disableRemotePlayback = true;
+  const s = {
+    i, v, el: null, refs: null, file: null, key: null, url: null, name: '', label: '', info: '', dur: 0, ready: false,
+    offset: 0, flipH: false, flipV: false, muted: true, zoom: { z: 1, x: 0, y: 0 }, src: null, statusText: '',
+    pendingSeek: null, seekT0: 0, seekCost: 0, fps: 0, fpsSamples: [], fpsWatching: false, audio: null, audioPromise: null,
+    live: false, stream: null, facing: 'user',
+  };
+  v.addEventListener('loadedmetadata', () => onMeta(s));
+  v.addEventListener('error', () => onVideoError(s));
+  // 카메라: 휴대폰을 돌리면 화면 크기가 바뀜
+  v.addEventListener('resize', () => { if (s.live && s.ready) { s.info = `${v.videoWidth}×${v.videoHeight} · 실시간`; fitStage(); updateCell(s); } });
+  // 실제 영상 길이가 처음 알려진 길이와 다르면 타임라인 길이를 고침
+  v.addEventListener('durationchange', () => {
+    if (s.ready && isFinite(v.duration) && v.duration > 0 && Math.abs(v.duration - s.dur) > 0.001) { s.dur = v.duration; recomputeDuration(); }
+  });
+  v.addEventListener('ended', () => {
+    if (s.ready && v.currentTime > 0 && v.currentTime < s.dur - 0.01) { s.dur = v.currentTime; recomputeDuration(); }
+  });
+  // 탐색(seek)에 걸리는 시간을 기억해 싱크 보정에 쓰고, 탐색 중에 들어온 다음 목표가 있으면 이어서 탐색
+  v.addEventListener('seeking', () => { s.seekT0 = performance.now(); });
+  v.addEventListener('seeked', () => {
+    if (s.seekT0) {
+      const cost = performance.now() - s.seekT0;
+      s.seekCost = s.seekCost ? s.seekCost * 0.6 + cost * 0.4 : cost;
+      s.seekT0 = 0;
+    }
+    if (s.pendingSeek != null) {
+      const p = s.pendingSeek;
+      s.pendingSeek = null;
+      if (Math.abs(v.currentTime - p) > 0.001) v.currentTime = p;
+    }
+  });
+  v.addEventListener('play', () => watchFps(s));
+  // 지금 화면에 실제로 그려진 프레임의 시간 (탐색 직후 화면이 늦게 따라오는 파일 대비)
+  if (v.requestVideoFrameCallback) {
+    const onFrame = (now, md) => { s.shownMT = md.mediaTime; v.requestVideoFrameCallback(onFrame); };
+    v.requestVideoFrameCallback(onFrame);
+  }
+  slots.push(s);
+
+  const el = document.createElement('div');
+  el.className = 'cell'; el.dataset.slot = i; el.dataset.pos = i;
+  el.innerHTML = `
+    <div class="empty" data-act="pick">
+      ${icon('plus', 26)}
+      <div class="empty-title">영상 ${i + 1} 추가</div>
+      <div class="empty-sub">클릭하거나 파일을 여기로 끌어다 놓으세요</div>
+    </div>
+    <div class="cell-top">
+      <span class="tag num" title="끌어서 다른 칸과 자리 바꾸기">${i + 1}</span>
+      <span class="tag ind-vol" title="소리 켜짐">${icon('vol', 12)}</span>
+      <span class="tag ind-flip"></span>
+      <span class="tag ind-sync"></span>
+      <span class="tag ind-live" hidden>● 카메라</span>
+      <span class="fname"></span>
+      <button class="cbtn" data-act="mute" title="이 칸 소리 켜기/끄기"></button>
+      <button class="cbtn" data-act="flipH" title="이 칸만 좌우 반전">${icon('flipH', 15)}</button>
+      <button class="cbtn" data-act="flipV" title="이 칸만 상하 반전">${icon('flipV', 15)}</button>
+      <button class="cbtn" data-act="solo" title="이 칸만 크게 보기"></button>
+      <button class="cbtn main-only" data-act="pick" title="다른 영상으로 교체">${icon('swap', 15)}</button>
+      <button class="cbtn danger main-only" data-act="remove" title="이 칸 비우기">${icon('x', 15)}</button>
+      <button class="cbtn more main-only" data-act="menu" title="칸 메뉴 — 소리 · 반전 · 싱크 · 이름 · 교체">${icon('more', 18)}</button>
+    </div>
+    <div class="cell-bottom">
+      <span class="lbl" title="이 영상만 앞뒤로 밀어서 다른 영상과 타이밍을 맞춥니다">싱크</span>
+      <button class="cbtn t big" data-act="off" data-v="-0.1" title="이 영상을 0.1초 늦게">−0.1s</button>
+      <button class="cbtn t" data-act="off" data-v="-f" title="이 영상을 1프레임 늦게 (마우스를 올리고 Shift+,)">${icon('chevL', 14)}</button>
+      <span class="offv">0.00s</span>
+      <button class="cbtn t" data-act="off" data-v="+f" title="이 영상을 1프레임 빠르게 (마우스를 올리고 Shift+.)">${icon('chevR', 14)}</button>
+      <button class="cbtn t big" data-act="off" data-v="0.1" title="이 영상을 0.1초 빠르게">+0.1s</button>
+      <button class="cbtn t" data-act="off" data-v="0" title="싱크 초기화">0</button>
+      <span class="zoom-chip" hidden>${icon('zoom', 13)}<span class="zv">100%</span><button class="cbtn t" data-act="zoomreset" title="확대 해제">${icon('undo', 13)}</button></span>
+    </div>
+    <div class="cell-status"></div>
+    <div class="cell-label"></div>`;
+  el.prepend(v);
+  const q = sel => el.querySelector(sel);
+  s.refs = {
+    num: q('.tag.num'), indVol: q('.ind-vol'), indFlip: q('.ind-flip'), indSync: q('.ind-sync'), indLive: q('.ind-live'), fname: q('.fname'),
+    btnMute: q('[data-act=mute]'), btnFlipH: q('[data-act=flipH]'), btnFlipV: q('[data-act=flipV]'), btnSolo: q('[data-act=solo]'),
+    offv: q('.offv'), zoomChip: q('.zoom-chip'), zoomVal: q('.zv'), status: q('.cell-status'), label: q('.cell-label'), emptyTitle: q('.empty-title'),
+  };
+  s.el = el;
+  stage.appendChild(el);
+}
+
+/* 지금 화면에 나오는 칸들 (자주 쓰므로 캐시) */
+let activeVer = 0, activeCacheVer = -1, activeCache = [];
+const invalidateActive = () => { activeVer++; };
+function activeSlots() {
+  if (activeCacheVer !== activeVer) {
+    activeCache = [];
+    const n = st.layout.cells.length;
+    for (let k = 0; k < n; k++) { const s = slots[st.order[k]]; if (s.url) activeCache.push(s); }
+    activeCacheVer = activeVer;
+  }
+  return activeCache;
+}
+const posOf = s => st.order.indexOf(s.i);
+const slotAt = k => slots[st.order[k]];
+const isActive = s => !!s.url && posOf(s) < st.layout.cells.length;
+const stageInPip = () => wrap.ownerDocument !== document;
+
+/* =====================================================================
+   파일 불러오기
+   ===================================================================== */
+const fileInput = $('#fileInput');
+let pendingPos = null;
+function isVideoFile(f) {
+  return (f.type && f.type.startsWith('video/')) || /\.(mp4|m4v|mov|webm|mkv|ogv|ogg|avi|wmv|3gp|ts)$/i.test(f.name || '');
+}
+function pickFor(pos) {
+  if (stageInPip()) { toast('영상 추가·교체는 메인 창에서 해 주세요.'); return; }
+  pendingPos = pos;
+  fileInput.value = '';
+  fileInput.click();
+}
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length) addFiles(fileInput.files, pendingPos);
+  pendingPos = null;
+});
+
+function addFiles(fileList, startPos = null) {
+  if (st.rec) return;
+  const files = [...fileList].filter(isVideoFile);
+  if (!files.length) { toast('동영상 파일을 선택해 주세요.'); return; }
+  const targets = [];
+  if (startPos != null) targets.push(startPos);
+  for (let k = targets.length; k < files.length; k++) {
+    let pos = -1;
+    for (let p = 0; p < MAX; p++) if (!slotAt(p).url && !targets.includes(p)) { pos = p; break; }
+    if (pos < 0) break;
+    targets.push(pos);
+  }
+  targets.forEach((p, k) => loadInto(slotAt(p), files[k], files[k].name));
+  if (files.length > targets.length) toast(`최대 ${MAX}개까지 넣을 수 있어 ${files.length - targets.length}개는 제외했어요.`);
+  else if (isTouch() && !manyWarned && slots.filter(s => s.url).length > 4) {
+    manyWarned = true;
+    toast('휴대폰에서는 영상이 많으면 끊길 수 있어요. 4개 이하를 권장해요.', { ms: 5000 });
+  }
+  autoLayout();
+}
+let manyWarned = false;
+
+/* 카메라 칸 — 내 모습을 실시간으로 띄워서 영상과 나란히 보며 따라 하기 */
+function releaseLive(s) {
+  if (!s.live) return;
+  if (s.stream) s.stream.getTracks().forEach(t => t.stop());
+  s.v.srcObject = null;
+  s.live = false; s.stream = null;
+}
+const camSupported = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+function getCamera(facing, exact = false) {
+  return navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: { facingMode: exact ? { exact: facing } : facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
+  });
+}
+function camErrorText(err) {
+  const n = err && err.name;
+  if (n === 'NotAllowedError' || n === 'SecurityError') return '카메라 사용이 허용되지 않았어요. 주소창 옆의 카메라 권한을 "허용"으로 바꿔 주세요.';
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return '사용할 수 있는 카메라를 찾지 못했어요.';
+  if (n === 'NotReadableError') return '다른 앱이 카메라를 쓰고 있어요. 그 앱을 닫고 다시 해 보세요.';
+  return '카메라를 켤 수 없어요: ' + ((err && err.message) || err);
+}
+async function addCamera() {
+  if (st.rec) return;
+  if (stageInPip()) { toast('카메라는 메인 창에서 켜 주세요.'); return; }
+  const cur = slots.find(s => s.live);
+  if (cur) { toast(`카메라는 이미 ${posOf(cur) + 1}번 칸에 켜져 있어요.`); return; }
+  if (!camSupported()) {
+    toast(window.isSecureContext === false
+      ? '카메라는 https 주소(또는 내 PC의 파일)로 열었을 때만 쓸 수 있어요.'
+      : '이 브라우저에서는 카메라를 쓸 수 없어요. 최신 크롬·사파리·엣지에서 열어 주세요.', { ms: 6000 });
+    return;
+  }
+  let pos = -1;
+  for (let k = 0; k < MAX; k++) if (!slotAt(k).url) { pos = k; break; }
+  if (pos < 0) { toast('빈 칸이 없어요. 칸 하나를 비운 뒤 다시 해 주세요.'); return; }
+  let stream;
+  try { stream = await getCamera('user'); }
+  catch (err) { toast(camErrorText(err), { ms: 6000 }); return; }
+  if (slotAt(pos).url) { // 기다리는 사이 그 칸이 채워졌으면 다음 빈칸으로
+    pos = -1;
+    for (let k = 0; k < MAX; k++) if (!slotAt(k).url) { pos = k; break; }
+    if (pos < 0) { stream.getTracks().forEach(t => t.stop()); toast('빈 칸이 없어요.'); return; }
+  }
+  loadCamera(slotAt(pos), stream, 'user');
+  autoLayout();
+  toast('카메라를 켰어요. 영상과 나란히 보면서 따라 해 보세요. [내보내기]하면 함께 녹화돼요.', { ms: 6000 });
+}
+function loadCamera(s, stream, facing) {
+  if (s.url && !s.live) URL.revokeObjectURL(s.url);
+  releaseLive(s);
+  if (st.solo === s.i) st.solo = null;
+  s.v.removeAttribute('src');
+  Object.assign(s, {
+    live: true, stream, facing, file: null, key: null, url: 'camera:', name: '내 카메라', label: '나', info: '',
+    ready: false, dur: 0, offset: 0, flipH: facing === 'user', flipV: false, zoom: { z: 1, x: 0, y: 0 }, statusText: '',
+    pendingSeek: null, seekT0: 0, seekCost: 0, fps: 0, fpsSamples: [], audio: { none: true, reason: '카메라' }, audioPromise: null, muted: true,
+  });
+  s.v.srcObject = stream;
+  const tr = stream.getVideoTracks()[0];
+  if (tr) tr.addEventListener('ended', () => { if (s.stream === stream) { clearSlot(s); toast('카메라가 꺼졌어요.'); } });
+  invalidateActive();
+  applySlotMedia(s); updateCell(s); updateWelcome();
+}
+async function switchCamera(s) {
+  if (!s.live) return;
+  const old = s.stream, facing = s.facing === 'user' ? 'environment' : 'user';
+  old.getTracks().forEach(t => t.stop()); // 휴대폰은 카메라 두 개를 동시에 못 여는 경우가 많아 먼저 끔
+  let stream;
+  try { stream = await getCamera(facing, true); }
+  catch {
+    try { stream = await getCamera(s.facing); } catch (err) { clearSlot(s); toast(camErrorText(err)); return; }
+    s.stream = stream; s.v.srcObject = stream;
+    toast('다른 카메라를 찾지 못했어요.');
+    return;
+  }
+  s.stream = stream; s.facing = facing; s.flipH = facing === 'user';
+  s.v.srcObject = stream;
+  const tr = stream.getVideoTracks()[0];
+  if (tr) tr.addEventListener('ended', () => { if (s.stream === stream) { clearSlot(s); toast('카메라가 꺼졌어요.'); } });
+  applySlotMedia(s); updateCell(s);
+}
+
+function loadInto(s, blob, name) {
+  releaseLive(s);
+  if (s.url) URL.revokeObjectURL(s.url);
+  if (st.solo === s.i) st.solo = null;
+  s.file = blob;
+  s.key = blob.name != null ? `${blob.name}|${blob.size}|${blob.lastModified || 0}` : null;
+  s.name = name || blob.name || `영상 ${s.i + 1}`;
+  s.label = s.name.replace(/\.[^.]+$/, '');
+  Object.assign(s, {
+    ready: false, dur: 0, offset: 0, flipH: false, flipV: false, zoom: { z: 1, x: 0, y: 0 }, info: '', statusText: '',
+    pendingSeek: null, seekT0: 0, seekCost: 0, fps: 0, fpsSamples: [], audio: null, audioPromise: null,
+  });
+  s.muted = slots.some(o => o !== s && o.url && !o.muted); // 소리는 기본적으로 한 칸만
+  s.url = URL.createObjectURL(blob);
+  s.v.src = s.url;
+  invalidateActive();
+  applySlotMedia(s); updateCell(s); updateWelcome();
+}
+
+let cuelessWarned = false;
+async function onMeta(s) {
+  if (s.live) { // 카메라: 길이가 없는 실시간 화면
+    s.ready = true; s.dur = 0;
+    s.info = `${s.v.videoWidth}×${s.v.videoHeight} · 실시간`;
+    applySlotMedia(s); recomputeDuration(); fitStage(); updateCell(s); maybeReLayout();
+    const p = s.v.play(); if (p) p.catch(() => {});
+    return;
+  }
+  const token = s.url;
+  s.lengthFixed = false;
+  if (!isFinite(s.v.duration)) { s.lengthFixed = true; await fixDuration(s.v); } // 녹화로 만든 WebM처럼 길이 정보가 없는 파일
+  if (s.url !== token) return;
+  s.dur = isFinite(s.v.duration) ? s.v.duration : 0;
+  s.ready = true;
+  s.info = `${s.v.videoWidth}×${s.v.videoHeight} · ${fmtShort(s.dur)}`;
+  if (s.lengthFixed && !cuelessWarned) {
+    cuelessWarned = true;
+    toast(`"${s.name}"은 브라우저로 녹화한 WebM이라 위치를 옮길 때 화면과 소리가 잠깐 어긋날 수 있어요. MP4 파일을 쓰면 더 정확해요.`, { ms: 7000 });
+  }
+  applySlotMedia(s);
+  recomputeDuration();
+  fitStage();
+  maybeReLayout(); // 영상 비율(가로/세로)을 알았으니 화면 분할을 다시 고름
+  syncSlot(s, true);
+  updateCell(s);
+  scheduleWave();
+  scheduleProjectCheck();
+  setTimeout(warmEncoderOnce, 3000); // 첫 저장이 매끄럽도록 쉬는 동안 인코더를 미리 깨워 둠
+}
+function fixDuration(v) {
+  return new Promise(res => {
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      v.removeEventListener('durationchange', onChange);
+      v.currentTime = 0; res();
+    };
+    const onChange = () => { if (isFinite(v.duration)) finish(); };
+    v.addEventListener('durationchange', onChange);
+    v.currentTime = 1e101;
+    setTimeout(finish, 4000);
+  });
+}
+function onVideoError(s) {
+  if (!s.url) return;
+  toast(`"${s.name}" 파일을 재생할 수 없어요. MP4(H.264) 또는 WebM 형식을 권장합니다.`, { ms: 5000 });
+  clearSlot(s);
+}
+function clearSlot(s) {
+  s.v.pause();
+  releaseLive(s);
+  s.v.removeAttribute('src'); s.v.load();
+  if (s.url) URL.revokeObjectURL(s.url);
+  if (st.solo === s.i) st.solo = null;
+  if (menuSlot === s && openPop === popCell) closePopovers();
+  Object.assign(s, {
+    file: null, key: null, url: null, name: '', label: '', info: '', dur: 0, ready: false, offset: 0, flipH: false, flipV: false,
+    muted: true, zoom: { z: 1, x: 0, y: 0 }, statusText: '', pendingSeek: null, seekT0: 0, seekCost: 0, fps: 0, fpsSamples: [],
+    audio: null, audioPromise: null,
+  });
+  s.refs.status.textContent = '';
+  invalidateActive();
+  applySlotMedia(s); recomputeDuration(); updateSoloView(); fitStage(); updateCell(s); updateWelcome();
+  scheduleWave(); scheduleProjectCheck();
+}
+function neededCells() {
+  let need = 0;
+  for (let k = 0; k < MAX; k++) if (slotAt(k).url) need = k + 1;
+  return need;
+}
+// 가로로 나란히 vs 세로로 쌓기 중 영상이 더 크게 보이는 쪽을 고름 (휴대폰 세로 화면, 세로 영상 대응)
+function bestAutoLayout(need) {
+  const ids = [AUTO_LAYOUT[need - 1], AUTO_LAYOUT_TALL[need - 1]];
+  const W = wrap.clientWidth || innerWidth, H = wrap.clientHeight || innerHeight, a = cellAspect();
+  let best = ids[0], bestArea = -1;
+  for (const id of ids) {
+    const L = LAYOUTS.find(x => x.id === id), sa = L.cols * a / L.rows;
+    const w = Math.min(W, H * sa), h = w / sa, area = w * h / (L.cols * L.rows);
+    if (area > bestArea * 1.05) { best = id; bestArea = area; }
+  }
+  return best;
+}
+function autoLayout() {
+  const need = neededCells();
+  if (need && (need > st.layout.cells.length || st.layoutAuto)) { setLayout(bestAutoLayout(need), true); st.layoutAuto = true; }
+  else applyLayout();
+}
+// 직접 고른 화면 분할이 아니면, 화면을 돌리거나 영상 비율을 알게 됐을 때 더 나은 분할로 바꿈
+let reLayoutTimer = 0;
+function maybeReLayout() {
+  clearTimeout(reLayoutTimer);
+  reLayoutTimer = setTimeout(() => {
+    if (!st.layoutAuto || st.rec || stageInPip()) return;
+    const need = neededCells();
+    if (!need) return;
+    const id = bestAutoLayout(need);
+    if (id !== st.layout.id) { setLayout(id, true); st.layoutAuto = true; }
+  }, 150);
+}
+function updateWelcome() {
+  const none = !slots.some(s => s.url);
+  welcome.hidden = !none;
+  stage.hidden = none;
+  if (!none) fitStage();
+}
+
+/* =====================================================================
+   작업 상태 자동 기억 — 같은 영상들을 다시 열면 그대로 복원
+   ===================================================================== */
+let projTimer = 0, projCheckTimer = 0;
+function projectKeyNow() {
+  const keys = slots.filter(s => s.url && s.key).map(s => s.key).sort();
+  return keys.length ? keys.join('||') : null;
+}
+function scheduleProjectCheck() { clearTimeout(projCheckTimer); projCheckTimer = setTimeout(checkProject, 600); }
+function checkProject() {
+  if (slots.some(s => s.url && !s.ready)) { scheduleProjectCheck(); return; }
+  const key = projectKeyNow();
+  if (key === st.projectKey) return;
+  st.projectKey = key;
+  if (!key) return;
+  const data = LS.get('proj.' + hashStr(key), null);
+  if (!data || data.key !== key) return;
+  const before = makeProjectData();
+  applyProject(data);
+  toast('지난번에 이 영상들로 작업한 상태(싱크·구간·반전·확대)를 불러왔어요.', {
+    ms: 8000, action: { label: '처음 상태로', fn: () => { applyProject(before); markDirty(); } },
+  });
+}
+function makeProjectData() {
+  const files = {};
+  slots.forEach(s => {
+    if (s.url && s.key) files[s.key] = { pos: posOf(s), offset: s.offset, flipH: s.flipH, flipV: s.flipV, zoom: { ...s.zoom }, label: s.label, muted: s.muted };
+  });
+  return { key: st.projectKey, savedAt: Date.now(), layoutId: st.layout.id, files, A: st.A, B: st.B, sections: st.sections.map(x => ({ ...x })) };
+}
+function applyProject(d) {
+  const files = d.files || {};
+  // 칸 순서
+  const newOrder = new Array(MAX).fill(-1);
+  slots.forEach(s => {
+    const f = s.url && s.key && files[s.key];
+    if (f && f.pos >= 0 && f.pos < MAX && newOrder[f.pos] === -1) newOrder[f.pos] = s.i;
+  });
+  const used = new Set(newOrder.filter(x => x >= 0));
+  let fill = 0;
+  for (const si of st.order) {
+    if (used.has(si)) continue;
+    while (newOrder[fill] !== -1) fill++;
+    newOrder[fill] = si; used.add(si);
+  }
+  st.order = newOrder;
+  slots.forEach(s => {
+    const f = s.url && s.key && files[s.key];
+    if (!f) return;
+    s.offset = +f.offset || 0; s.flipH = !!f.flipH; s.flipV = !!f.flipV;
+    s.zoom = f.zoom ? { z: f.zoom.z || 1, x: f.zoom.x || 0, y: f.zoom.y || 0 } : { z: 1, x: 0, y: 0 };
+    if (f.label) s.label = f.label;
+    if (typeof f.muted === 'boolean') s.muted = f.muted;
+  });
+  let need = 0;
+  for (let k = 0; k < MAX; k++) if (slotAt(k).url) need = k + 1;
+  const L = LAYOUTS.find(x => x.id === d.layoutId);
+  st.layout = L && L.cells.length >= need ? L : LAYOUTS.find(x => x.id === bestAutoLayout(Math.max(1, need)));
+  st.layoutAuto = !(L && L.cells.length >= need);
+  st.A = d.A ?? null; st.B = d.B ?? null;
+  st.sections = (d.sections || []).map(x => ({ id: x.id || Math.random(), name: x.name, auto: !!x.auto, a: x.a, b: x.b }));
+  renumberSections();
+  applyLayout();
+  slots.forEach(s => { applySlotMedia(s); updateCell(s); });
+  recomputeDuration(); updateAB(); renderSections();
+  for (const s of activeSlots()) syncSlot(s, true);
+}
+function markDirty() { clearTimeout(projTimer); projTimer = setTimeout(saveProject, 800); }
+function saveProject() {
+  const key = projectKeyNow();
+  if (!key || key !== st.projectKey) return; // 복원 확인이 끝난 영상 묶음만 저장
+  const h = hashStr(key);
+  LS.set('proj.' + h, makeProjectData());
+  const idx = LS.get('projIndex', []).filter(x => x.h !== h);
+  idx.unshift({ h, t: Date.now() });
+  while (idx.length > 40) { const old = idx.pop(); LS.del('proj.' + old.h); }
+  LS.set('projIndex', idx);
+}
+
+/* =====================================================================
+   칸 표시
+   ===================================================================== */
+function updateCell(s) {
+  const r = s.refs, el = s.el;
+  el.classList.toggle('has-video', !!s.url);
+  if (!r.fname.querySelector('input')) r.fname.textContent = s.label || s.name;
+  r.fname.title = (s.name ? s.name + (s.info ? ` · ${s.info}` : '') + (s.fps ? ` · ${Math.round(s.fps)}fps` : '') + '\n' : '') + '더블클릭해서 이름 바꾸기';
+  r.btnMute.innerHTML = icon(s.muted ? 'mute' : 'vol', 15);
+  r.btnMute.classList.toggle('on', !s.muted);
+  r.btnFlipH.classList.toggle('on', s.flipH);
+  r.btnFlipV.classList.toggle('on', s.flipV);
+  r.indVol.hidden = s.muted || st.allMuted;
+  const fh = s.flipH !== st.mirrorAll;
+  r.indFlip.hidden = s.live || !(fh || s.flipV); // 카메라는 거울처럼 보이는 게 기본이라 표시하지 않음
+  r.indFlip.textContent = fh && s.flipV ? '반전 ↔↕' : fh ? '반전 ↔' : '반전 ↕';
+  r.indSync.hidden = !s.offset;
+  r.indSync.textContent = '싱크 ' + fmtOff(s.offset);
+  r.offv.textContent = fmtOff(s.offset);
+  r.offv.classList.toggle('nz', !!s.offset);
+  r.zoomChip.hidden = s.zoom.z <= 1.001;
+  r.zoomVal.textContent = Math.round(s.zoom.z * 100) + '%';
+  r.label.textContent = s.url ? (s.label || '') : '';
+  const solo = st.solo === s.i;
+  r.btnSolo.innerHTML = icon(solo ? 'shrink' : 'expand', 15);
+  r.btnSolo.title = solo ? '원래 화면으로 (Esc)' : '이 칸만 크게 보기';
+  r.btnSolo.classList.toggle('on', solo);
+  el.classList.toggle('live', !!s.live);
+  r.indLive.hidden = !s.live;
+  if (s === menuSlot && openPop === popCell) renderCellMenu();
+}
+function applySlotMedia(s) {
+  s.v.muted = s.muted || st.allMuted || !isActive(s);
+  s.v.volume = prefs.volume;
+  const fh = s.flipH !== st.mirrorAll, fv = s.flipV, z = s.zoom.z;
+  const sx = (fh ? -1 : 1) * z, sy = (fv ? -1 : 1) * z;
+  s.v.style.transform = (sx === 1 && sy === 1 && !s.zoom.x && !s.zoom.y)
+    ? '' : `translate(${(s.zoom.x * 100).toFixed(3)}%, ${(s.zoom.y * 100).toFixed(3)}%) scale(${sx}, ${sy})`;
+  s.el.classList.toggle('zoomed', z > 1.001);
+}
+function setZoom(s, z, x, y) {
+  z = clamp(z, 1, 6);
+  if (z <= 1.001) s.zoom = { z: 1, x: 0, y: 0 };
+  else { const lim = (z - 1) / 2; s.zoom = { z, x: clamp(x, -lim, lim), y: clamp(y, -lim, lim) }; }
+  applySlotMedia(s); updateCell(s); markDirty();
+}
+function setSolo(s) {
+  st.solo = s && s.url ? s.i : null;
+  updateSoloView(); fitStage();
+}
+function updateSoloView() {
+  if (st.solo != null && !isActive(slots[st.solo])) st.solo = null;
+  stage.classList.toggle('solo', st.solo != null);
+  slots.forEach(o => { o.el.classList.toggle('solo-cell', o.i === st.solo); updateCell(o); });
+}
+function swapCells(a, b) {
+  if (a === b) return;
+  const pa = posOf(a), pb = posOf(b);
+  st.order[pa] = b.i; st.order[pb] = a.i;
+  applyLayout(); markDirty();
+}
+
+/* =====================================================================
+   화면 분할 · 크기 맞추기
+   ===================================================================== */
+function cellAspect() {
+  if (prefs.aspectKey !== 'auto') { const [w, h] = prefs.aspectKey.split(':').map(Number); return w / h; }
+  const s = activeSlots().find(x => x.ready && x.v.videoWidth);
+  return s ? s.v.videoWidth / s.v.videoHeight : 16 / 9;
+}
+function stageAspect(useSolo = true) {
+  if (useSolo && st.solo != null) {
+    const s = slots[st.solo];
+    if (prefs.aspectKey === 'auto' && s.ready && s.v.videoWidth) return s.v.videoWidth / s.v.videoHeight;
+    return cellAspect();
+  }
+  return st.layout.cols * cellAspect() / st.layout.rows;
+}
+function fitStage() {
+  if (stage.hidden) return;
+  const pad = stageInPip() ? 0 : (wrap.clientWidth < 600 || wrap.clientHeight < 360 ? 8 : 28);
+  const W = wrap.clientWidth - pad, H = wrap.clientHeight - pad;
+  if (W <= 0 || H <= 0) return;
+  const a = stageAspect();
+  let w = W, h = W / a;
+  if (h > H) { h = H; w = H * a; }
+  stage.style.width = Math.max(10, Math.floor(w)) + 'px';
+  stage.style.height = Math.max(10, Math.floor(h)) + 'px';
+}
+new ResizeObserver(() => { fitStage(); maybeReLayout(); }).observe(wrap);
+
+function setLayout(id, auto = false) {
+  const L = LAYOUTS.find(x => x.id === id);
+  if (!L) return;
+  st.layout = L;
+  st.layoutAuto = auto;
+  applyLayout();
+  const hiddenCount = slots.filter(s => s.url && posOf(s) >= L.cells.length).length;
+  if (!auto && hiddenCount) toast(`칸이 부족해 영상 ${hiddenCount}개가 화면에서 빠졌어요. (칸을 늘리면 다시 보여요)`);
+  markDirty();
+}
+function applyLayout() {
+  invalidateActive();
+  const L = st.layout;
+  for (let k = 0; k < MAX; k++) {
+    const s = slotAt(k), c = L.cells[k];
+    s.el.dataset.pos = k;
+    s.refs.num.textContent = k + 1;
+    s.refs.emptyTitle.textContent = `영상 ${k + 1} 추가`;
+    if (!c) { s.el.hidden = true; if (!s.v.paused) s.v.pause(); continue; }
+    s.el.hidden = false;
+    Object.assign(s.el.style, {
+      left: c[0] / L.cols * 100 + '%', top: c[1] / L.rows * 100 + '%',
+      width: c[2] / L.cols * 100 + '%', height: c[3] / L.rows * 100 + '%',
+    });
+  }
+  slots.forEach(applySlotMedia);
+  updateViewButton();
+  recomputeDuration();
+  updateSoloView();
+  fitStage();
+  for (const s of activeSlots()) syncSlot(s, true);
+}
+function updateViewButton() {
+  $('#viewIcon').innerHTML = layoutSvg(st.layout, 22, 15);
+  $('#viewName').textContent = st.layout.short;
+  document.querySelectorAll('.lg-btn').forEach(b => b.classList.toggle('on', b.dataset.id === st.layout.id));
+}
+
+/* 화면 구성 설정 상자 */
+const layoutGrid = $('#layoutGrid');
+LAYOUTS.forEach(L => {
+  const b = document.createElement('button');
+  b.className = 'lg-btn'; b.dataset.id = L.id; b.title = L.name;
+  b.innerHTML = layoutSvg(L, 36, 24) + `<span>${L.short}</span>`;
+  b.addEventListener('click', () => setLayout(L.id));
+  layoutGrid.appendChild(b);
+});
+function makeSeg(container, items, current, onChange) {
+  container.innerHTML = '';
+  items.forEach(([v, label, title]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.v = String(v); b.textContent = label;
+    if (title) b.title = title;
+    b.classList.toggle('on', String(v) === String(current));
+    b.addEventListener('click', () => {
+      container.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      onChange(v);
+    });
+    container.appendChild(b);
+  });
+}
+makeSeg($('#segAspect'), [['auto', '자동', '첫 번째 칸 영상의 비율'], ['16:9', '16:9'], ['9:16', '9:16 세로'], ['4:3', '4:3'], ['1:1', '1:1']], prefs.aspectKey, v => {
+  prefs.aspectKey = v; savePrefs(); fitStage();
+});
+makeSeg($('#segFit'), [['contain', '전체 보기', '영상 전체가 보이게 (여백 생김)'], ['cover', '꽉 채우기', '칸을 가득 채우게 (가장자리 잘림)']], prefs.fit, v => {
+  prefs.fit = v; savePrefs(); stage.classList.toggle('fit-cover', v === 'cover');
+});
+$('#chkLabels').checked = prefs.labels;
+$('#chkLabels').addEventListener('change', e => { prefs.labels = e.target.checked; savePrefs(); stage.classList.toggle('show-labels', prefs.labels); });
+
+/* =====================================================================
+   타임라인 길이
+   ===================================================================== */
+function recomputeDuration() {
+  let total = 0;
+  for (const s of activeSlots()) if (s.ready) total = Math.max(total, s.dur - s.offset);
+  st.total = Math.max(0, total);
+  st.t = clamp(st.t, 0, st.total);
+  if (st.A != null && st.A >= st.total) st.A = null;
+  if (st.B != null && st.B > st.total) st.B = st.total || null;
+  timeline.classList.toggle('disabled', !st.total);
+  tDur.textContent = fmt(st.total);
+  updateAB();
+  scheduleWave();
+}
+
+/* =====================================================================
+   재생 엔진 — 하나의 타임라인 시간(st.t)에 모든 영상을 맞춤
+   ===================================================================== */
+function loopRange() { return [st.A ?? 0, st.B ?? st.total]; }
+function loopActive() { const [a, b] = loopRange(); return st.loop && b - a > 0.05; }
+function loopStartPoint() { const [a] = loopRange(); return prefs.loopMode === 'jump' ? Math.max(0, a - prefs.preroll) : a; }
+const inRange = s => { const tg = st.t + s.offset; return s.ready && !s.live && tg >= 0 && tg < s.dur - 0.03; };
+const isBusy = s => s.v.seeking || s.v.readyState < 3;
+const frameDurOf = s => 1 / ((s && s.fps) || 30);
+const frameDur = () => frameDurOf(activeSlots()[0]);
+
+function getLeader() {
+  // 실제로 재생 중인 영상의 시계를 기준으로 삼음 (소리 나는 칸 우선). 끝 부분까지 기준이어야 자연스럽게 끝남
+  let best = null;
+  for (const s of activeSlots()) {
+    const v = s.v;
+    if (!s.ready || s.live || v.paused || v.seeking || v.ended) continue;
+    if (!best || (best.v.muted && !v.muted)) best = s;
+  }
+  return best;
+}
+
+// 시작 관문: 재생을 시작할 때 모든 영상이 준비될 때까지 기다렸다가 한꺼번에 출발 (최대 3초)
+let gateClosed = false;
+function updateGate(now) {
+  const starting = st.playing && st.dir === 1 && !st.scrubbing && now >= st.gapUntil && !getLeader();
+  if (!starting || !activeSlots().some(s => inRange(s) && isBusy(s))) { gateClosed = false; st.gateSince = 0; return; }
+  if (!st.gateSince) st.gateSince = now;
+  gateClosed = now - st.gateSince < 3000;
+}
+
+// 탐색 도중에 또 탐색을 걸면 브라우저에 따라 영상이 멈출 수 있어, 진행 중이면 마지막 목표만 기억했다가 이어서 탐색
+const curPos = s => (s.pendingSeek != null ? s.pendingSeek : s.v.currentTime);
+function setTime(s, t) {
+  if (s.v.seeking) { s.pendingSeek = t; return; }
+  s.pendingSeek = null;
+  s.v.currentTime = t;
+}
+
+let leader = null;
+function syncSlot(s, force = false, bg = false) {
+  const v = s.v;
+  if (!s.ready) return;
+  if (s.live) { // 카메라는 시간과 상관없이 늘 켜 둠
+    if (v.paused && !bg) { const p = v.play(); if (p) p.catch(() => {}); }
+    return;
+  }
+  if (v.seeking && s.seekT0 && performance.now() - s.seekT0 > 2500) { // 안전장치: 오래 끝나지 않는 탐색은 다시 걸어줌
+    const p = curPos(s);
+    s.pendingSeek = null; s.seekT0 = performance.now();
+    v.currentTime = p + 0.001;
+  }
+  const target = st.t + s.offset;
+  const running = st.playing && st.dir === 1 && !st.scrubbing && performance.now() >= st.gapUntil;
+  if (running && inRange(s)) {
+    if (bg && v.muted) return; // 창이 가려져 있으면 브라우저가 소리 없는 영상을 멈추므로, 소리 나는 영상만 이어서 재생
+    if (v.paused) {
+      // 끝난(ended) 영상에 play()를 부르면 처음(0초)부터 다시 재생되므로 반드시 위치를 먼저 지정
+      if (v.ended || Math.abs(curPos(s) - target) > 0.05) setTime(s, target);
+      if (gateClosed) return;
+      v.playbackRate = st.rate;
+      const p = v.play();
+      if (p) p.catch(err => { if (err.name === 'NotAllowedError') onAutoplayBlocked(s); });
+      return;
+    }
+    if (v.seeking && !force) return;
+    const drift = v.currentTime - target, ad = Math.abs(drift);
+    if (force) { setTime(s, target); v.playbackRate = st.rate; }
+    else if (ad > 0.3) { // 많이 뒤처짐: 탐색 시간만큼 앞을 미리 찾아가서 따라잡음
+      setTime(s, target + clamp((s.seekCost || 0) / 1000, 0, 1.5) * st.rate);
+      v.playbackRate = st.rate;
+    }
+    else if (s !== leader && ad > 0.015) v.playbackRate = st.rate * (1 + (drift > 0 ? -1 : 1) * (ad > 0.06 ? 0.07 : 0.03));
+    else if (v.playbackRate !== st.rate) v.playbackRate = st.rate;
+  } else {
+    if (!v.paused) v.pause();
+    const want = clamp(target, 0, Math.max(0, s.dur - 0.04));
+    if (Math.abs(curPos(s) - want) > 0.015) setTime(s, want);
+    if (v.playbackRate !== st.rate) v.playbackRate = st.rate;
+  }
+}
+let autoplayWarned = false;
+function onAutoplayBlocked(s) {
+  if (!autoplayWarned) { autoplayWarned = true; toast('브라우저가 소리 재생을 막아서 소리 없이 재생해요. 화면을 한 번 클릭한 뒤 소리를 다시 켜 보세요.', { ms: 5000 }); }
+  s.muted = true; applySlotMedia(s); updateCell(s);
+}
+
+function play() {
+  if (!activeSlots().some(s => s.ready)) { toast('먼저 영상을 추가해 주세요.'); return; }
+  if (prefs.beep && (prefs.loopGap > 0 || prefs.startDelay > 0)) getAC();
+  if (loopActive()) {
+    const [, b] = loopRange(), start = loopStartPoint();
+    if (st.t < start - 0.01 || st.t >= b - 0.03) seek(start);
+  } else if (st.t >= st.total - 0.03) seek(0);
+  st.playing = true; st.dir = 1; st.gapUntil = 0; st.waitSince = 0; st.gateSince = 0;
+  if (prefs.startDelay > 0 && !st.rec) {
+    // 준비 시간: 카운트다운 뒤에 시작. 휴대폰은 터치 순간에만 소리 재생을 허락하므로 지금 한 번 재생을 걸었다가 바로 멈춰 둠
+    st.gapUntil = performance.now() + prefs.startDelay * 1000; st.lastBeep = -1;
+    cdLab.textContent = '준비하세요';
+    for (const s of activeSlots()) {
+      if (!inRange(s) || s.v.muted || !s.v.paused) continue;
+      const p = s.v.play();
+      if (p) p.then(() => { if (performance.now() < st.gapUntil || !st.playing) s.v.pause(); }).catch(() => {});
+    }
+  }
+  updateGate(performance.now());
+  for (const s of activeSlots()) syncSlot(s); // 클릭 이벤트 안에서 바로 play() 호출
+  updatePlayBtn();
+}
+function pause() {
+  const L = getLeader();
+  st.playing = false; st.dir = 1; st.gapUntil = 0;
+  for (const s of slots) if (!s.live && !s.v.paused) s.v.pause();
+  if (L && !st.scrubbing) st.t = clamp(L.v.currentTime - L.offset, 0, st.total);
+  countdownEl.hidden = true;
+  updatePlayBtn();
+}
+const togglePlay = () => (st.playing ? pause() : play());
+function seek(t, force = true) {
+  st.t = clamp(t, 0, st.total);
+  for (const s of activeSlots()) syncSlot(s, force);
+  updateUI();
+}
+function stepSec(d) { seek(st.t + d); }
+function stepFrame(n) { if (st.playing) pause(); seek(st.t + n * frameDur()); }
+function toStart() { seek(loopActive() ? loopStartPoint() : 0); }
+
+function onLoopStart() {
+  st.loopsDone = 0; st.dir = 1; st.gapUntil = 0; countdownEl.hidden = true;
+  if (prefs.ramp.on) setRate(prefs.ramp.start);
+}
+function finishCycle(now) {
+  st.loopsDone++;
+  if (prefs.loopCount > 0 && st.loopsDone >= prefs.loopCount) {
+    const n = st.loopsDone;
+    st.loopsDone = 0;
+    pause(); seek(loopStartPoint());
+    toast(`${n}회 반복을 마쳤어요.`);
+    if (prefs.beep) beep(660, 0.25);
+    return;
+  }
+  if (prefs.ramp.on && st.rate < prefs.ramp.max - 1e-6) setRate(Math.min(prefs.ramp.max, round2(st.rate + prefs.ramp.step)));
+  st.dir = 1;
+  seek(loopStartPoint());
+  if (prefs.loopGap > 0) {
+    st.gapUntil = now + prefs.loopGap * 1000; st.lastBeep = -1;
+    cdLab.textContent = prefs.ramp.on ? `다음 속도 ${st.rate.toFixed(2)}x` : '곧 다시 반복';
+  }
+}
+
+function advance(now, dt) {
+  if (now < st.gapUntil) {
+    const sec = Math.ceil((st.gapUntil - now) / 1000);
+    countdownEl.hidden = false;
+    cdNum.textContent = sec;
+    if (prefs.beep && sec !== st.lastBeep) { st.lastBeep = sec; beep(880, 0.08); }
+    return;
+  }
+  if (st.gapUntil) { st.gapUntil = 0; countdownEl.hidden = true; if (prefs.beep) beep(1320, 0.14); }
+
+  if (st.dir === 1) {
+    leader = getLeader();
+    if (leader) {
+      st.t = leader.v.currentTime - leader.offset;
+      st.waitSince = 0;
+    } else {
+      // 지금 보여줘야 할 영상이 아직 탐색/로딩 중이면 시계를 멈추고 기다림 (로딩 중 최대 6초, 이유 없이 멈추면 1.5초)
+      const pend = activeSlots().filter(inRange);
+      if (!pend.length) { st.waitSince = 0; st.t += dt * st.rate; }
+      else {
+        if (!st.waitSince) st.waitSince = now;
+        const limit = pend.some(isBusy) ? 6000 : 1500;
+        if (now - st.waitSince > limit) st.t += dt * st.rate;
+      }
+    }
+  } else {
+    // 거꾸로 되감기: 가장 느린 영상보다 0.2초 이상 앞서 나가지 않게 해서 화면끼리 어긋나지 않게 함
+    leader = null;
+    let floor = -Infinity;
+    for (const s of activeSlots()) {
+      if (!s.ready) continue;
+      const target = st.t + s.offset;
+      if (target <= 0.02 || target >= s.dur - 0.05) continue;
+      floor = Math.max(floor, s.v.currentTime - s.offset - 0.2);
+    }
+    st.t = Math.max(st.t - dt * st.rate, Math.min(st.t, floor));
+  }
+
+  if (loopActive()) {
+    const [a, b] = loopRange();
+    if (st.dir === 1 && st.t >= b) {
+      if (prefs.loopMode === 'pingpong') { st.t = b; st.dir = -1; }
+      else finishCycle(now);
+    } else if (st.dir === -1 && st.t <= a) {
+      st.t = a; finishCycle(now);
+    }
+  } else if (st.dir === 1 && st.t >= st.total) {
+    st.t = st.total; pause();
+  } else if (st.dir === -1 && st.t <= 0) {
+    st.t = 0; pause();
+  }
+}
+
+/* =====================================================================
+   시계 — 화면이 보일 때는 화면 갱신마다, 가려졌을 때는 백그라운드 타이머로
+   ===================================================================== */
+let lastNow = performance.now(), lastTickAt = performance.now(), needResync = false;
+function frame(now, bg) {
+  if (!bg && st.rec && st.rec.suspended) resumeRec(st.rec);
+  const dt = Math.min(0.25, Math.max(0, (now - lastNow) / 1000));
+  lastNow = now;
+  if (st.playing && !st.scrubbing) advance(now, dt);
+  updateGate(now);
+  const force = needResync && !bg;
+  if (force) needResync = false;
+  for (const s of activeSlots()) syncSlot(s, force, bg);
+  if (st.rec && !bg) recordTick();
+  if (!bg) updateUI();
+}
+function tickWin() { return st.pip && !st.pip.closed && stageInPip() ? st.pip : window; }
+function requestTick() {
+  const w = tickWin();
+  if (w.__vtick) return;
+  w.__vtick = true;
+  w.requestAnimationFrame(() => {
+    w.__vtick = false;
+    if (tickWin() !== w) { requestTick(); return; }
+    const now = performance.now();
+    if (now - lastTickAt > 400) needResync = true; // 다시 보이게 됨 → 전체 싱크 다시 맞추기
+    lastTickAt = now;
+    frame(now, false);
+    requestTick();
+  });
+}
+// 창이 가려지면 화면 갱신이 멈추므로, 제한을 받지 않는 작업자(Worker) 타이머로 재생·구간 반복을 계속 처리
+function onBackgroundTick() {
+  const now = performance.now();
+  if (now - lastTickAt < 150) return;
+  requestTick(); // 화면 갱신 예약이 끊겼으면 다시 걸어 둠 (다시 보이면 바로 이어지도록)
+  if (st.rec) { if (st.rec.started && !st.rec.suspended) suspendRec(st.rec); return; }
+  frame(now, true);
+}
+function startTicker() {
+  try {
+    const src = 'let iv=0;onmessage=e=>{clearInterval(iv);if(e.data>0)iv=setInterval(()=>postMessage(0),e.data)};';
+    const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    w.onmessage = onBackgroundTick;
+    w.postMessage(40);
+  } catch (err) {
+    setInterval(onBackgroundTick, 50);
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (st.rec && st.rec.started && !st.rec.suspended && !stageInPip()) suspendRec(st.rec);
+  } else { needResync = true; requestTick(); }
+  updateWakeLock(); // 화면이 꺼지지 않게 하는 잠금은 다른 앱에 다녀오면 풀리므로 다시 걸어 둠
+});
+
+/* =====================================================================
+   화면 갱신
+   ===================================================================== */
+const uiLast = {};
+function setTextOnce(el, key, val) { if (uiLast[key] !== val) { uiLast[key] = val; el.textContent = val; } }
+function updateUI() {
+  const pct = st.total ? clamp(st.t / st.total, 0, 1) * 100 : 0;
+  const p = pct.toFixed(2);
+  if (uiLast.pct !== p) {
+    uiLast.pct = p;
+    tlFill.style.width = p + '%';
+    playhead.style.left = p + '%';
+    waveProg.style.clipPath = `inset(0 ${(100 - pct).toFixed(2)}% 0 0)`;
+    if (pipUI) { pipUI.fill.style.width = p + '%'; pipUI.head.style.left = p + '%'; }
+  }
+  setTextOnce(tCur, 'tcur', fmt(st.t));
+  let info = '';
+  if (loopActive()) {
+    info = `${st.loopsDone + 1}${prefs.loopCount ? '/' + prefs.loopCount : ''}회째`;
+    if (st.dir === -1) info = '되감는 중 · ' + info;
+    if (prefs.ramp.on) info += ` · ${st.rate.toFixed(2)}x`;
+  }
+  setTextOnce(loopInfo, 'loopinfo', info);
+  for (const s of activeSlots()) {
+    let txt = '';
+    if (s.ready && !s.live) {
+      const target = st.t + s.offset;
+      if (target < -0.02) txt = `${(-target).toFixed(1)}초 후 시작`;
+      else if (target >= s.dur - 0.03 && st.total - s.dur + s.offset > 0.1) txt = '영상 끝';
+    }
+    if (txt !== s.statusText) { s.statusText = txt; s.refs.status.textContent = txt; }
+  }
+  if (pipUI) setTextOnce(pipUI.time, 'piptime', `${fmtShort(st.t)} / ${fmtShort(st.total)}`);
+}
+let shownPlaying = null;
+function updatePlayBtn() {
+  if (shownPlaying !== st.playing) { shownPlaying = st.playing; $('#btnPlay').innerHTML = icon(st.playing ? 'pause' : 'play', 22); }
+  syncPipStatic();
+  updateWakeLock();
+}
+
+/* 재생·저장 중에는 화면이 꺼지지 않게 (휴대폰을 세워 두고 따라 할 때) */
+let wakeLock = null, wakeBusy = false;
+async function updateWakeLock() {
+  if (!('wakeLock' in navigator) || wakeBusy) return;
+  const want = (st.playing || !!st.rec) && !document.hidden;
+  if (want === !!wakeLock) return;
+  wakeBusy = true;
+  try {
+    if (want) {
+      const lock = await navigator.wakeLock.request('screen');
+      wakeLock = lock;
+      lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+    } else {
+      const lock = wakeLock; wakeLock = null;
+      await lock.release();
+    }
+  } catch {}
+  wakeBusy = false;
+  if (((st.playing || !!st.rec) && !document.hidden) !== want) updateWakeLock(); // 기다리는 사이 상태가 바뀌었으면 다시 맞춤
+}
+
+/* =====================================================================
+   구간 반복 (A-B) · 구간 목록
+   ===================================================================== */
+function updateAB() {
+  const T = st.total || 1;
+  mkA.hidden = st.A == null; mkB.hidden = st.B == null;
+  if (st.A != null) mkA.style.left = st.A / T * 100 + '%';
+  if (st.B != null) mkB.style.left = st.B / T * 100 + '%';
+  const [a, b] = loopRange();
+  abRange.hidden = !((st.A != null && st.B != null) || st.loop) || !st.total;
+  abRange.style.left = a / T * 100 + '%';
+  abRange.style.width = Math.max(0, b - a) / T * 100 + '%';
+  abRange.classList.toggle('active', loopActive());
+  $('#aTime').textContent = st.A == null ? '--:--' : fmt(st.A);
+  $('#bTime').textContent = st.B == null ? '--:--' : fmt(st.B);
+  $('#abA').classList.toggle('set', st.A != null);
+  $('#abB').classList.toggle('set', st.B != null);
+  $('#btnLoop').classList.toggle('on', st.loop);
+  $('#loopLabel').textContent = st.loop ? (st.A == null && st.B == null ? '전체 반복 중' : '반복 켜짐') : '반복 꺼짐';
+  highlightSections();
+  syncPipStatic();
+}
+function setA() {
+  if (!st.total) return;
+  st.A = round3(st.t);
+  if (st.B != null && st.B <= st.A + 0.05) st.B = null;
+  st.loopsDone = 0;
+  updateAB(); markDirty();
+}
+function setB() {
+  if (!st.total) return;
+  const t = round3(st.t);
+  if (st.A == null) st.A = 0;
+  if (Math.abs(t - st.A) < 0.1) { toast('B 지점은 A 지점과 떨어져 있어야 해요.'); return; }
+  if (t < st.A) { st.B = st.A; st.A = t; } else st.B = t;
+  const wasOn = st.loop;
+  st.loop = true;
+  if (!wasOn) onLoopStart(); else st.loopsDone = 0;
+  updateAB(); markDirty();
+}
+function toggleLoop() {
+  if (!st.total) return;
+  st.loop = !st.loop;
+  if (st.loop) onLoopStart();
+  else { st.dir = 1; st.gapUntil = 0; countdownEl.hidden = true; }
+  updateAB();
+}
+function clearAB() {
+  st.A = st.B = null; st.loop = false; st.loopsDone = 0; st.dir = 1; st.gapUntil = 0;
+  countdownEl.hidden = true;
+  updateAB(); markDirty();
+}
+function nudgeAB(key, dir, big) {
+  if (st[key] == null) { toast(`먼저 ${key} 지점을 정해 주세요.`); return; }
+  let t = clamp(st[key] + dir * (big ? 0.1 : frameDur()), 0, st.total);
+  if (key === 'A' && st.B != null) t = Math.min(t, st.B - 0.05);
+  if (key === 'B' && st.A != null) t = Math.max(t, st.A + 0.05);
+  st[key] = round3(t);
+  if (!st.playing) seek(st[key]); // 멈춰 있을 때는 새 위치의 화면을 바로 보여줌
+  updateAB(); markDirty();
+}
+
+function renderSections() {
+  secList.innerHTML = '';
+  if (!st.sections.length) {
+    const e = document.createElement('span');
+    e.className = 'sec-empty';
+    e.textContent = '자주 연습하는 구간을 저장해 두세요';
+    secList.appendChild(e);
+    return;
+  }
+  st.sections.forEach((sec, i) => {
+    const c = document.createElement('div');
+    c.className = 'sec-chip';
+    c.title = `${sec.name} (${fmt(sec.a)} ~ ${fmt(sec.b)})\n클릭: 이 구간 반복 · 더블클릭: 이름 바꾸기` + (i < 9 ? ` · 단축키 ${i + 1}` : '');
+    c.innerHTML = `<span class="sec-key">${i < 9 ? i + 1 : '·'}</span><span class="sec-name"></span><span class="sec-time">${fmtShort(sec.a)}–${fmtShort(sec.b)}</span><button class="sec-x" title="이 구간 삭제">${icon('x', 12)}</button>`;
+    c.querySelector('.sec-name').textContent = sec.name;
+    c.addEventListener('click', e => {
+      if (e.target.closest('.sec-x')) { deleteSection(i); return; }
+      if (e.target.closest('input')) return;
+      useSection(i);
+    });
+    c.addEventListener('dblclick', e => { if (!e.target.closest('.sec-x')) renameSection(i, c); });
+    secList.appendChild(c);
+  });
+  highlightSections();
+}
+function highlightSections() {
+  const chips = secList.querySelectorAll('.sec-chip');
+  st.sections.forEach((sec, i) => {
+    if (chips[i]) chips[i].classList.toggle('on', st.loop && st.A != null && st.B != null && Math.abs(sec.a - st.A) < 0.005 && Math.abs(sec.b - st.B) < 0.005);
+  });
+}
+// 구간은 시간 순서로 정렬하고, 이름을 직접 바꾸지 않은 구간은 순서대로 "구간 1, 2, 3…"으로 번호를 다시 매김
+function renumberSections() {
+  st.sections.sort((x, y) => x.a - y.a);
+  st.sections.forEach((s, i) => { if (s.auto) s.name = `구간 ${i + 1}`; });
+}
+function saveSection() {
+  if (st.A == null || st.B == null) { toast('먼저 A·B 지점을 정해 주세요. 재생하면서 [ 와 ] 키를 누르면 돼요.'); return; }
+  const dup = st.sections.find(x => Math.abs(x.a - st.A) < 0.01 && Math.abs(x.b - st.B) < 0.01);
+  if (dup) { toast(`이미 "${dup.name}"(으)로 저장되어 있어요.`); return; }
+  const sec = { id: Date.now(), name: '', auto: true, a: st.A, b: st.B };
+  st.sections.push(sec);
+  renumberSections();
+  renderSections(); markDirty();
+  const idx = st.sections.indexOf(sec);
+  toast(`"${sec.name}"을 저장했어요.${idx < 9 ? ` 숫자 ${idx + 1} 키로 바로 불러올 수 있어요.` : ''} 이름은 더블클릭해서 바꿀 수 있어요.`);
+}
+function useSection(i) {
+  const sec = st.sections[i];
+  if (!sec) return;
+  st.A = clamp(sec.a, 0, st.total); st.B = clamp(sec.b, 0, st.total);
+  st.loop = true;
+  onLoopStart();
+  updateAB();
+  seek(loopStartPoint());
+}
+function deleteSection(i) {
+  const sec = st.sections[i];
+  if (!sec) return;
+  st.sections.splice(i, 1);
+  renumberSections(); renderSections(); markDirty();
+  toast(`"${sec.name}"을 지웠어요.`, { action: { label: '되돌리기', fn: () => { st.sections.push(sec); renumberSections(); renderSections(); markDirty(); } } });
+}
+function renameSection(i, chip) {
+  const sec = st.sections[i], nameEl = chip.querySelector('.sec-name');
+  if (!sec || nameEl.querySelector('input')) return;
+  const inp = document.createElement('input');
+  inp.value = sec.name; inp.maxLength = 30;
+  nameEl.textContent = ''; nameEl.appendChild(inp);
+  inp.focus(); inp.select();
+  let finished = false;
+  const done = commit => {
+    if (finished) return; finished = true;
+    if (commit && inp.value.trim() && inp.value.trim() !== sec.name) { sec.name = inp.value.trim(); sec.auto = false; markDirty(); }
+    renderSections();
+  };
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); });
+  inp.addEventListener('blur', () => done(true));
+}
+
+/* 반복 설정 상자 */
+makeSeg($('#segLoopMode'), [['jump', 'A로 바로 돌아가기'], ['pingpong', '거꾸로 되감기 (왕복)']], prefs.loopMode, v => { prefs.loopMode = v; if (st.dir === -1) st.dir = 1; savePrefs(); updateLoopSummary(); });
+makeSeg($('#segLoopCount'), [[0, '무한'], [2, '2회'], [3, '3회'], [5, '5회'], [10, '10회']], prefs.loopCount, v => { prefs.loopCount = +v; st.loopsDone = 0; savePrefs(); updateLoopSummary(); });
+makeSeg($('#segLoopGap'), [[0, '없음'], [1, '1초'], [2, '2초'], [3, '3초'], [5, '5초']], prefs.loopGap, v => { prefs.loopGap = +v; savePrefs(); updateLoopSummary(); });
+makeSeg($('#segPreroll'), [[0, '없음'], [0.5, '0.5초'], [1, '1초'], [2, '2초'], [3, '3초']], prefs.preroll, v => { prefs.preroll = +v; savePrefs(); updateLoopSummary(); });
+makeSeg($('#segStartDelay'), [[0, '없음'], [3, '3초'], [5, '5초'], [10, '10초']], prefs.startDelay, v => { prefs.startDelay = +v; if (prefs.startDelay && prefs.beep) getAC(); savePrefs(); updateLoopSummary(); });
+$('#chkBeep').checked = prefs.beep;
+$('#chkBeep').addEventListener('change', e => { prefs.beep = e.target.checked; if (prefs.beep) getAC(); savePrefs(); });
+function fillSelect(sel, values, current, fmtFn) {
+  sel.innerHTML = '';
+  values.forEach(v => sel.add(new Option(fmtFn(v), v, false, Math.abs(v - current) < 1e-6)));
+}
+fillSelect($('#rampStart'), [0.25, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 0.9], prefs.ramp.start, v => v + 'x');
+fillSelect($('#rampStep'), [0.05, 0.1, 0.15, 0.2, 0.25], prefs.ramp.step, v => '+' + v + 'x');
+fillSelect($('#rampMax'), [0.75, 0.9, 1, 1.1, 1.25, 1.5, 2], prefs.ramp.max, v => v + 'x');
+$('#chkRamp').checked = prefs.ramp.on;
+function updateRampUI() { $('#rampOpts').style.opacity = prefs.ramp.on ? '1' : '.45'; }
+$('#chkRamp').addEventListener('change', e => {
+  prefs.ramp.on = e.target.checked; savePrefs(); updateRampUI(); updateLoopSummary();
+  if (prefs.ramp.on && st.loop) setRate(prefs.ramp.start);
+});
+['rampStart', 'rampStep', 'rampMax'].forEach(id => $('#' + id).addEventListener('change', e => {
+  const key = { rampStart: 'start', rampStep: 'step', rampMax: 'max' }[id];
+  prefs.ramp[key] = +e.target.value;
+  if (prefs.ramp.max < prefs.ramp.start) { prefs.ramp.max = prefs.ramp.start; $('#rampMax').value = String(prefs.ramp.max); }
+  savePrefs(); updateLoopSummary();
+}));
+function updateLoopSummary() {
+  const parts = [prefs.loopMode === 'jump' ? 'A로 점프' : '왕복', prefs.loopCount ? `${prefs.loopCount}회` : '무한'];
+  if (prefs.loopGap) parts.push(`${prefs.loopGap}초 쉬기`);
+  if (prefs.preroll) parts.push(`${prefs.preroll}초 먼저`);
+  if (prefs.ramp.on) parts.push(`${prefs.ramp.start}→${prefs.ramp.max}x`);
+  if (prefs.startDelay) parts.push(`준비 ${prefs.startDelay}초`);
+  loopSum.textContent = parts.join(' · ');
+}
+
+/* =====================================================================
+   속도 · 반전 · 볼륨
+   ===================================================================== */
+const PRESETS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
+const presetBox = $('#speedPresets');
+PRESETS.forEach(p => {
+  const b = document.createElement('button');
+  b.className = 'pill'; b.textContent = p + 'x'; b.dataset.v = p;
+  b.addEventListener('click', () => setRate(p));
+  presetBox.appendChild(b);
+});
+function paintRange(el) { el.style.setProperty('--p', (el.value - el.min) / (el.max - el.min) * 100 + '%'); }
+function setRate(r) {
+  st.rate = clamp(round2(r), 0.1, 3);
+  rngSpeed.value = st.rate; paintRange(rngSpeed);
+  $('#speedVal').textContent = st.rate.toFixed(2) + 'x';
+  presetBox.querySelectorAll('.pill').forEach(b => b.classList.toggle('on', +b.dataset.v === st.rate));
+  for (const s of slots) if (s.ready) s.v.playbackRate = st.rate;
+  syncPipStatic();
+}
+rngSpeed.addEventListener('input', () => setRate(+rngSpeed.value));
+function toggleMirror() {
+  st.mirrorAll = !st.mirrorAll;
+  $('#btnMirror').classList.toggle('on', st.mirrorAll);
+  slots.forEach(s => { applySlotMedia(s); updateCell(s); });
+  syncPipStatic();
+}
+function setVolume(v) {
+  prefs.volume = clamp(v, 0, 1);
+  rngVol.value = prefs.volume; paintRange(rngVol);
+  slots.forEach(applySlotMedia);
+  savePrefs();
+}
+function toggleAllMute() {
+  st.allMuted = !st.allMuted;
+  $('#btnVolIcon').innerHTML = icon(st.allMuted ? 'mute' : 'vol', 17);
+  slots.forEach(s => { applySlotMedia(s); updateCell(s); });
+  scheduleWave();
+}
+rngVol.addEventListener('input', () => setVolume(+rngVol.value));
+
+/* =====================================================================
+   타임라인 조작
+   ===================================================================== */
+function xToTime(clientX) {
+  const r = track.getBoundingClientRect();
+  return clamp((clientX - r.left) / r.width, 0, 1) * st.total;
+}
+timeline.addEventListener('pointermove', e => {
+  if (!st.total) return;
+  const r = track.getBoundingClientRect();
+  hoverTime.hidden = false;
+  hoverTime.style.left = clamp(e.clientX - r.left, 0, r.width) + 'px';
+  hoverTime.textContent = fmt(xToTime(e.clientX));
+});
+timeline.addEventListener('pointerleave', () => { hoverTime.hidden = true; });
+timeline.addEventListener('pointerdown', e => {
+  if (!st.total || e.button !== 0 || e.target === mkA || e.target === mkB || st.rec) return;
+  timeline.setPointerCapture(e.pointerId);
+  st.scrubbing = true; st.gapUntil = 0; countdownEl.hidden = true;
+  if (st.dir === -1) st.dir = 1;
+  st.t = xToTime(e.clientX);
+  const move = ev => { st.t = xToTime(ev.clientX); };
+  const up = () => {
+    timeline.removeEventListener('pointermove', move);
+    timeline.removeEventListener('pointerup', up);
+    timeline.removeEventListener('pointercancel', up);
+    st.scrubbing = false;
+    seek(st.t);
+  };
+  timeline.addEventListener('pointermove', move);
+  timeline.addEventListener('pointerup', up);
+  timeline.addEventListener('pointercancel', up);
+});
+[[mkA, 'A'], [mkB, 'B']].forEach(([mk, key]) => {
+  mk.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || st.rec) return;
+    e.stopPropagation();
+    mk.setPointerCapture(e.pointerId);
+    const x0 = e.clientX;
+    let moved = false;
+    const move = ev => {
+      if (Math.abs(ev.clientX - x0) > 3) moved = true;
+      if (!moved) return;
+      let t = xToTime(ev.clientX);
+      if (key === 'A' && st.B != null) t = Math.min(t, st.B - 0.1);
+      if (key === 'B' && st.A != null) t = Math.max(t, st.A + 0.1);
+      st[key] = round3(clamp(t, 0, st.total));
+      st.loopsDone = 0;
+      updateAB();
+    };
+    const up = () => {
+      mk.removeEventListener('pointermove', move);
+      mk.removeEventListener('pointerup', up);
+      if (!moved) seek(st[key]); else markDirty();
+    };
+    mk.addEventListener('pointermove', move);
+    mk.addEventListener('pointerup', up);
+  });
+});
+
+/* =====================================================================
+   칸 조작: 클릭(재생) · 휠(확대) · 끌기(이동/자리 바꾸기) · 버튼
+   ===================================================================== */
+let suppressClickUntil = 0, gesture = null, hoverSlot = null, lastPtrType = 'mouse', tapState = null;
+stage.addEventListener('pointerover', e => { const c = e.target.closest('.cell'); hoverSlot = c ? slots[+c.dataset.slot] : null; });
+stage.addEventListener('pointerleave', () => { hoverSlot = null; });
+function showTouchControls(cell, ms = 3500) {
+  cell.classList.add('touch-show');
+  clearTimeout(cell._touchT); cell._touchT = setTimeout(() => cell.classList.remove('touch-show'), ms);
+}
+stage.addEventListener('pointerdown', e => {
+  const cell = e.target.closest('.cell');
+  if (!cell) return;
+  const s = slots[+cell.dataset.slot];
+  lastPtrType = e.pointerType || 'mouse';
+  if (e.pointerType === 'touch') { // 터치 화면: 누르면 잠시 조작 막대 보이기
+    if (!gesture) cell._wasShown = cell.classList.contains('touch-show');
+    showTouchControls(cell);
+  }
+  if (e.button !== 0 || st.rec) return;
+  // 같은 칸에 두 번째 손가락이 닿으면 두 손가락 확대(핀치)로 바꿈
+  if (gesture && gesture.type === 'pan' && gesture.cell === cell && e.pointerType === 'touch') {
+    gesture.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    cell.setPointerCapture(e.pointerId);
+    if (gesture.pts.size === 2) startPinch(gesture);
+    e.preventDefault();
+    return;
+  }
+  if (gesture) return;
+  if (e.target.closest('.tag.num') && s.url) {
+    gesture = { type: 'swap', s, x0: e.clientX, y0: e.clientY, moved: false, id: e.pointerId, target: null, cell };
+    cell.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    return;
+  }
+  if (e.target.closest('.cell-top, .cell-bottom, .empty') || !s.url) return;
+  gesture = {
+    type: 'pan', s, cell, x0: e.clientX, y0: e.clientY, zx: s.zoom.x, zy: s.zoom.y, moved: false, id: e.pointerId,
+    pts: new Map([[e.pointerId, { x: e.clientX, y: e.clientY }]]), pinch: null,
+  };
+  cell.setPointerCapture(e.pointerId);
+});
+function pinchInfo(g) {
+  const [a, b] = [...g.pts.values()];
+  return { d: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+}
+function startPinch(g) {
+  const p = pinchInfo(g), r = g.cell.getBoundingClientRect(), z = g.s.zoom.z;
+  const u = (p.mx - r.left) / r.width - 0.5, w = (p.my - r.top) / r.height - 0.5;
+  g.pinch = { d0: p.d, z0: z, px: (u - g.s.zoom.x) / z, py: (w - g.s.zoom.y) / z }; // 두 손가락 사이가 영상의 어느 지점인지 기억
+  g.moved = true;
+}
+function restartPan(g) { // 손가락 하나만 남으면 그 손가락으로 이어서 이동
+  const [id, p] = [...g.pts.entries()][0];
+  Object.assign(g, { id, x0: p.x, y0: p.y, zx: g.s.zoom.x, zy: g.s.zoom.y, pinch: null });
+}
+stage.addEventListener('pointermove', e => {
+  const g = gesture;
+  if (!g) return;
+  if (g.pts && g.pts.has(e.pointerId)) g.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (g.pinch) {
+    if (g.pts.size < 2) return;
+    const p = pinchInfo(g), r = g.cell.getBoundingClientRect();
+    const z = clamp(g.pinch.z0 * p.d / g.pinch.d0, 1, 6);
+    const u = (p.mx - r.left) / r.width - 0.5, w = (p.my - r.top) / r.height - 0.5;
+    setZoom(g.s, z, u - g.pinch.px * z, w - g.pinch.py * z);
+    return;
+  }
+  if (e.pointerId !== g.id) return;
+  const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+  if (!g.moved && Math.hypot(dx, dy) > 5) g.moved = true;
+  if (!g.moved) return;
+  if (g.type === 'pan') {
+    if (g.s.zoom.z <= 1.001) return;
+    const r = g.cell.getBoundingClientRect();
+    setZoom(g.s, g.s.zoom.z, g.zx + dx / r.width, g.zy + dy / r.height);
+    g.cell.classList.add('panning');
+  } else {
+    g.s.el.classList.add('swap-src');
+    const hit = stage.ownerDocument.elementFromPoint(e.clientX, e.clientY);
+    const tc = hit && hit.closest && hit.closest('.cell');
+    const tgt = tc && tc !== g.s.el && !tc.hidden ? slots[+tc.dataset.slot] : null;
+    if (g.target !== tgt) {
+      if (g.target) g.target.el.classList.remove('swap-target');
+      g.target = tgt;
+      if (tgt) tgt.el.classList.add('swap-target');
+    }
+  }
+});
+function endGesture(e) {
+  const g = gesture;
+  if (!g) return;
+  if (g.pts && g.pts.has(e.pointerId)) {
+    g.pts.delete(e.pointerId);
+    if (g.pts.size) { if (g.pts.size === 1) restartPan(g); return; } // 아직 손가락이 닿아 있음
+  } else if (e.pointerId !== g.id) return;
+  gesture = null;
+  if (g.moved) suppressClickUntil = performance.now() + (lastPtrType === 'touch' ? 350 : 80);
+  if (g.type === 'pan') g.cell.classList.remove('panning');
+  else {
+    g.s.el.classList.remove('swap-src');
+    if (g.target) { g.target.el.classList.remove('swap-target'); if (e.type === 'pointerup') swapCells(g.s, g.target); }
+  }
+}
+stage.addEventListener('pointerup', endGesture);
+stage.addEventListener('pointercancel', endGesture);
+stage.addEventListener('wheel', e => {
+  const cell = e.target.closest('.cell');
+  if (!cell || e.target.closest('.cell-top, .cell-bottom')) return;
+  const s = slots[+cell.dataset.slot];
+  if (!s.url) return;
+  e.preventDefault();
+  const r = cell.getBoundingClientRect();
+  const u = (e.clientX - r.left) / r.width - 0.5, w = (e.clientY - r.top) / r.height - 0.5;
+  const z0 = s.zoom.z, z1 = clamp(z0 * Math.exp(-e.deltaY * 0.0015), 1, 6);
+  if (Math.abs(z1 - z0) < 1e-4) return;
+  const px = (u - s.zoom.x) / z0, py = (w - s.zoom.y) / z0; // 마우스 아래 지점이 그대로 있도록
+  setZoom(s, z1, u - px * z1, w - py * z1);
+}, { passive: false });
+stage.addEventListener('click', e => {
+  if (performance.now() < suppressClickUntil) return;
+  const cell = e.target.closest('.cell');
+  if (!cell) return;
+  const s = slots[+cell.dataset.slot];
+  const btn = e.target.closest('[data-act]');
+  if (!btn) {
+    if (!s.url || e.target.closest('.cell-top, .cell-bottom')) return;
+    if (lastPtrType === 'touch') onCellTap(s, cell, e); else togglePlay();
+    return;
+  }
+  if (lastPtrType === 'touch') showTouchControls(cell);
+  cellAction(s, btn.dataset.act, btn.dataset.v, btn);
+});
+// 손가락 톡: 한 번 → 조작 버튼 보이기(보이는 중이면 재생/일시정지), 양쪽 두 번 → 5초 이동, 가운데 두 번 → 크게 보기
+function onCellTap(s, cell, e) {
+  const now = performance.now(), r = cell.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, prev = tapState;
+  const quick = prev && prev.cell === cell && now - prev.t < (prev.chain ? 550 : 300) && Math.hypot(e.clientX - prev.x, e.clientY - prev.y) < 70;
+  if (prev) clearTimeout(prev.timer);
+  tapState = null;
+  if (quick) {
+    if (u < 0.34 || u > 0.66) {
+      const d = u < 0.34 ? -5 : 5;
+      stepSec(d);
+      tapFx(cell, d < 0 ? 'l' : 'r', d < 0 ? '« 5초' : '5초 »');
+      tapState = { cell, t: now, x: e.clientX, y: e.clientY, chain: true, timer: 0 }; // 계속 톡톡 누르면 계속 이동
+    } else if (!prev.chain) setSolo(st.solo === s.i ? null : s);
+    return;
+  }
+  const wasShown = cell._wasShown;
+  tapState = { cell, t: now, x: e.clientX, y: e.clientY, chain: false, timer: setTimeout(() => { tapState = null; if (wasShown) togglePlay(); }, 280) };
+}
+function tapFx(cell, side, text) {
+  const d = cell.ownerDocument.createElement('div');
+  d.className = 'tap-fx ' + side; d.textContent = text;
+  cell.appendChild(d);
+  setTimeout(() => d.remove(), 750);
+}
+// 오른쪽 클릭 (안드로이드는 길게 누르기) → 칸 메뉴
+const pointAnchor = (x, y) => ({ getBoundingClientRect: () => ({ left: x, right: x, top: y, bottom: y, width: 0, height: 0 }), contains: () => false });
+stage.addEventListener('contextmenu', e => {
+  if (e.target.closest('input')) return;
+  const cell = e.target.closest('.cell');
+  if (!cell) return;
+  const s = slots[+cell.dataset.slot];
+  if (!s.url || stageInPip()) return;
+  e.preventDefault();
+  if (gesture && (gesture.type === 'swap' || gesture.moved)) return;
+  openCellMenu(s, pointAnchor(e.clientX, e.clientY));
+});
+function cellAction(s, act, v, anchor) {
+  switch (act) {
+    case 'pick': pickFor(posOf(s)); break;
+    case 'mute':
+      if (s.live) break;
+      s.muted = !s.muted;
+      if (!s.muted && st.allMuted) toggleAllMute();
+      applySlotMedia(s); updateCell(s); scheduleWave(); markDirty();
+      break;
+    case 'flipH': s.flipH = !s.flipH; applySlotMedia(s); updateCell(s); markDirty(); break;
+    case 'flipV': s.flipV = !s.flipV; applySlotMedia(s); updateCell(s); markDirty(); break;
+    case 'solo': setSolo(st.solo === s.i ? null : s); break;
+    case 'remove': {
+      const blob = s.file, name = s.name, pos = posOf(s), wasLive = s.live;
+      clearSlot(s);
+      if (blob) toast(`"${name}"을 뺐어요.`, { action: { label: '되돌리기', fn: () => { loadInto(slotAt(pos), blob, name); autoLayout(); } } });
+      else if (wasLive) toast('카메라를 껐어요.');
+      break;
+    }
+    case 'zoomreset': setZoom(s, 1, 0, 0); break;
+    case 'off':
+      if (v === '0') changeOffset(s, 0, 0);
+      else changeOffset(s, v === '-f' ? -frameDurOf(s) : v === '+f' ? frameDurOf(s) : +v);
+      break;
+    case 'menu': openCellMenu(s, anchor); break;
+    case 'camswitch': switchCamera(s); break;
+  }
+}
+stage.addEventListener('dblclick', e => {
+  const fn = e.target.closest('.fname');
+  if (!fn || st.rec) return;
+  startRename(slots[+fn.closest('.cell').dataset.slot]);
+});
+function changeOffset(s, delta, abs = null) {
+  if (s.live) return;
+  s.offset = abs != null ? abs : clamp(round3(s.offset + delta), -(s.dur || 0), s.dur || 0);
+  recomputeDuration(); syncSlot(s, true); updateCell(s); markDirty();
+}
+function nudgeHovered(dir) {
+  const s = hoverSlot && hoverSlot.url ? hoverSlot : null;
+  if (!s) { toast('싱크를 맞출 칸 위에 마우스를 올린 채로 눌러 주세요.'); return; }
+  changeOffset(s, dir * frameDurOf(s));
+}
+function startRename(s) {
+  const fn = s.refs.fname;
+  if (!s.url || fn.querySelector('input')) return;
+  const inp = fn.ownerDocument.createElement('input');
+  inp.className = 'rename'; inp.value = s.label || ''; inp.maxLength = 40;
+  fn.textContent = ''; fn.appendChild(inp);
+  s.el.classList.add('renaming');
+  inp.focus(); inp.select();
+  let finished = false;
+  const done = commit => {
+    if (finished) return; finished = true;
+    if (commit) { s.label = inp.value.trim() || s.name.replace(/\.[^.]+$/, ''); markDirty(); }
+    s.el.classList.remove('renaming');
+    fn.textContent = '';
+    updateCell(s);
+  };
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); });
+  inp.addEventListener('blur', () => done(true));
+}
+
+/* 파일 끌어다 놓기 */
+let dragTimer = 0;
+window.addEventListener('dragover', e => {
+  if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
+  e.preventDefault();
+  document.body.classList.add('dragging');
+  const cell = e.target.closest && e.target.closest('.cell');
+  slots.forEach(s => s.el.classList.toggle('drop', s.el === cell));
+  clearTimeout(dragTimer);
+  dragTimer = setTimeout(() => {
+    document.body.classList.remove('dragging');
+    slots.forEach(s => s.el.classList.remove('drop'));
+  }, 150);
+});
+window.addEventListener('drop', e => {
+  if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+  e.preventDefault();
+  if (st.rec) return;
+  const cell = e.target.closest && e.target.closest('.cell');
+  addFiles(e.dataTransfer.files, cell ? +cell.dataset.pos : null);
+});
+
+/* =====================================================================
+   버튼 연결
+   ===================================================================== */
+$('#btnAdd').addEventListener('click', () => pickFor(null));
+$('#btnWelcomeAdd').addEventListener('click', () => pickFor(null));
+$('#btnPlay').addEventListener('click', togglePlay);
+$('#btnToStart').addEventListener('click', toStart);
+$('#btnBack').addEventListener('click', () => stepSec(-5));
+$('#btnFwd').addEventListener('click', () => stepSec(5));
+$('#btnFrameBack').addEventListener('click', () => stepFrame(-1));
+$('#btnFrameFwd').addEventListener('click', () => stepFrame(1));
+$('#btnSetA').addEventListener('click', setA);
+$('#btnSetB').addEventListener('click', setB);
+document.querySelectorAll('[data-nudge]').forEach(b => b.addEventListener('click', e => nudgeAB(b.dataset.nudge, +b.dataset.dir, e.shiftKey)));
+$('#btnLoop').addEventListener('click', toggleLoop);
+$('#btnClearAB').addEventListener('click', clearAB);
+$('#btnSaveSec').addEventListener('click', saveSection);
+$('#btnMirror').addEventListener('click', toggleMirror);
+$('#btnVolIcon').addEventListener('click', toggleAllMute);
+$('#btnView').addEventListener('click', e => openPopover($('#popView'), e.currentTarget));
+$('#btnLoopOpts').addEventListener('click', e => openPopover($('#popLoop'), e.currentTarget));
+btnSync.addEventListener('click', autoSync);
+$('#btnShot').addEventListener('click', snapshot);
+btnPip.addEventListener('click', togglePip);
+$('#btnPipReturn').addEventListener('click', closePip);
+$('#btnFull').addEventListener('click', toggleFullscreen);
+$('#btnHelp').addEventListener('click', () => openModal('mHelp'));
+$('#helpClose').addEventListener('click', () => closeModal('mHelp'));
+$('#btnCam').addEventListener('click', addCamera);
+$('#btnWelcomeCam').addEventListener('click', addCamera);
+const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsSupported = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+function toggleFullscreen() {
+  const d = document, el = d.documentElement;
+  if (fsElement()) { const ex = d.exitFullscreen || d.webkitExitFullscreen; if (ex) ex.call(d); return; }
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req) { toast('이 브라우저는 전체화면을 지원하지 않아요. 아이폰은 공유 → "홈 화면에 추가"로 열면 넓게 쓸 수 있어요.', { ms: 6000 }); return; }
+  try { const p = req.call(el); if (p && p.catch) p.catch(() => {}); } catch {}
+}
+$('#btnFull').hidden = !fsSupported();
+
+/* 좁은 화면의 [⋯] 메뉴 */
+const popMenu = $('#popMenu');
+$('#btnMenu').addEventListener('click', e => {
+  popMenu.querySelectorAll('.menu-item').forEach(it => { const t = $('#' + it.dataset.for); it.hidden = !t || t.hidden || t.disabled; });
+  openPopover(popMenu, e.currentTarget);
+});
+popMenu.addEventListener('click', e => {
+  const it = e.target.closest('.menu-item');
+  if (!it) return;
+  closePopovers();
+  $('#' + it.dataset.for).click();
+});
+
+/* 휴대폰: 아래 조작부 펼치기/접기 (세로 화면은 기본으로 펼침, 가로 화면은 기본으로 접음) */
+const btnCtrlMore = $('#btnCtrlMore');
+const ctrlCollapsed = () => shortMQ.matches ? !document.body.classList.contains('ctrl-open') : document.body.classList.contains('ctrl-min');
+function updateCtrlMoreBtn() {
+  const c = ctrlCollapsed();
+  btnCtrlMore.innerHTML = icon(c ? 'chevU' : 'chevD', 20);
+  btnCtrlMore.title = c ? '속도 · 구간 반복 조작부 펼치기' : '조작부 접기 (화면을 더 크게)';
+}
+btnCtrlMore.addEventListener('click', () => {
+  document.body.classList.toggle(shortMQ.matches ? 'ctrl-open' : 'ctrl-min');
+  updateCtrlMoreBtn();
+});
+const onMQ = (mq, fn) => (mq.addEventListener ? mq.addEventListener('change', fn) : mq.addListener(fn));
+onMQ(shortMQ, updateCtrlMoreBtn);
+
+/* 칸 메뉴 — 칸의 모든 기능을 한곳에 (터치 화면의 ⋯, 오른쪽 클릭, 길게 누르기) */
+const popCell = $('#popCell'), pcName = $('#pcName');
+let menuSlot = null, camCount = null;
+function openCellMenu(s, anchor) {
+  if (!s || !s.url || st.rec || stageInPip()) return;
+  if (openPop === popCell) { const same = menuSlot === s; closePopovers(); if (same) return; }
+  menuSlot = s;
+  renderCellMenu();
+  openPopover(popCell, anchor);
+  if (s.live && camCount == null && navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+    navigator.mediaDevices.enumerateDevices().then(list => {
+      camCount = list.filter(d => d.kind === 'videoinput').length;
+      if (openPop === popCell) renderCellMenu();
+    }).catch(() => {});
+  }
+}
+function renderCellMenu() {
+  const s = menuSlot;
+  if (!s || !s.url) return;
+  const q = a => popCell.querySelector(`[data-cact="${a}"]`);
+  popCell.classList.toggle('live', !!s.live);
+  $('#pcNum').textContent = posOf(s) + 1;
+  if (document.activeElement !== pcName) pcName.value = s.label || '';
+  const mute = q('mute');
+  mute.innerHTML = icon(s.muted ? 'mute' : 'vol', 20) + (s.muted ? '소리 꺼짐' : '소리 켜짐');
+  mute.classList.toggle('on', !s.muted);
+  q('flipH').classList.toggle('on', s.flipH);
+  q('flipV').classList.toggle('on', s.flipV);
+  const solo = st.solo === s.i;
+  q('solo').innerHTML = icon(solo ? 'shrink' : 'expand', 20) + (solo ? '원래대로' : '크게 보기');
+  q('solo').classList.toggle('on', solo);
+  q('zoomreset').classList.toggle('on', s.zoom.z > 1.001);
+  q('zoomreset').lastChild.textContent = s.zoom.z > 1.001 ? `확대 해제 ${Math.round(s.zoom.z * 100)}%` : '확대 해제';
+  q('remove').innerHTML = icon('x', 20) + (s.live ? '카메라 끄기' : '비우기');
+  q('camswitch').hidden = !s.live || camCount === 1;
+  const off = $('#pcOff');
+  off.textContent = fmtOff(s.offset);
+  off.classList.toggle('nz', !!s.offset);
+  $('#pcHint').textContent = isTouch()
+    ? '두 손가락으로 벌리면 확대, 확대한 뒤 끌면 이동해요. 왼쪽 위 번호를 끌면 다른 칸과 자리를 바꿔요.'
+    : '마우스 휠로 확대, 확대한 뒤 끌면 이동해요. 왼쪽 위 번호를 끌면 자리를 바꿔요. 칸에 마우스를 올리고 Shift+, . 로도 싱크를 맞출 수 있어요.';
+}
+popCell.addEventListener('click', e => {
+  const b = e.target.closest('[data-cact]'), s = menuSlot;
+  if (!b || !s || !s.url) return;
+  const act = b.dataset.cact;
+  if (act === 'pick' || act === 'remove') closePopovers();
+  cellAction(s, act, b.dataset.v, b);
+});
+pcName.addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'Escape') pcName.value = menuSlot ? menuSlot.label : '';
+  if (e.key === 'Enter' || e.key === 'Escape') pcName.blur();
+});
+pcName.addEventListener('change', () => {
+  const s = menuSlot;
+  if (!s || !s.url) return;
+  s.label = pcName.value.trim() || s.name.replace(/\.[^.]+$/, '');
+  updateCell(s); markDirty();
+});
+// 마우스로 누른 버튼·슬라이더에서 포커스를 빼서 Space 키가 버튼을 다시 누르지 않게 함
+function blurOnPointerUp(e) {
+  const el = e.target.closest && e.target.closest('button, input[type=range]');
+  if (el) setTimeout(() => el.blur(), 0);
+}
+document.addEventListener('pointerup', blurOnPointerUp);
+document.addEventListener('change', e => { if (e.target.matches('select')) e.target.blur(); });
+
+/* =====================================================================
+   단축키
+   ===================================================================== */
+function onKeyDown(e) {
+  if (st.rec) { if (e.key === 'Escape') finishExport(true); if (e.code === 'Space') e.preventDefault(); return; }
+  const tag = e.target && e.target.tagName;
+  if (tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'INPUT' && !['range', 'checkbox', 'radio'].includes(e.target.type))) return;
+  const modalOpen = document.querySelector('.modal:not([hidden])');
+  if (modalOpen) { if (e.key === 'Escape') modalOpen.hidden = true; return; }
+  if (e.key === 'Escape') { if (!closePopovers() && st.solo != null) setSolo(null); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  let handled = true;
+  switch (e.code) {
+    case 'Space': togglePlay(); break;
+    case 'ArrowLeft': stepSec(e.shiftKey ? -1 : -5); break;
+    case 'ArrowRight': stepSec(e.shiftKey ? 1 : 5); break;
+    case 'Comma': if (e.shiftKey) nudgeHovered(-1); else stepFrame(-1); break;
+    case 'Period': if (e.shiftKey) nudgeHovered(1); else stepFrame(1); break;
+    case 'Home': toStart(); break;
+    case 'BracketLeft': setA(); break;
+    case 'BracketRight': setB(); break;
+    case 'Backslash': clearAB(); break;
+    case 'KeyL': toggleLoop(); break;
+    case 'KeyS': saveSection(); break;
+    case 'KeyM': toggleMirror(); break;
+    case 'KeyC': snapshot(); break;
+    case 'KeyP': togglePip(); break;
+    case 'KeyK': addCamera(); break;
+    case 'KeyF': toggleFullscreen(); break;
+    case 'Minus': case 'NumpadSubtract': setRate(st.rate - 0.05); break;
+    case 'Equal': case 'NumpadAdd': setRate(st.rate + 0.05); break;
+    case 'Digit0': case 'Numpad0': setRate(1); break;
+    case 'Slash': if (e.shiftKey) openModal('mHelp'); else handled = false; break;
+    default: {
+      const m = /^(Digit|Numpad)([1-9])$/.exec(e.code);
+      if (m) useSection(+m[2] - 1); else handled = false;
+    }
+  }
+  if (handled) e.preventDefault();
+}
+function onKeyUp(e) { if (e.code === 'Space' && e.target && e.target.tagName === 'BUTTON') e.preventDefault(); }
+document.addEventListener('keydown', onKeyDown);
+document.addEventListener('keyup', onKeyUp);
+
+/* =====================================================================
+   설정 상자 · 대화 상자 · 알림
+   ===================================================================== */
+let openPop = null;
+function openPopover(pop, anchor) {
+  if (openPop === pop) { closePopovers(); return; }
+  closePopovers();
+  pop.hidden = false; openPop = pop; pop._anchor = anchor;
+  if (anchor.classList) anchor.classList.add('on');
+  positionPopover(pop, anchor);
+}
+function positionPopover(pop, anchor) {
+  const r = anchor.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  const left = clamp(r.left, 8, innerWidth - pw - 8);
+  let top = r.bottom + 8;
+  if (top + ph > innerHeight - 8) top = Math.max(8, r.top - ph - 8);
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+}
+function closePopovers() {
+  if (!openPop) return false;
+  if (openPop.contains(document.activeElement)) document.activeElement.blur(); // 입력 중이던 이름을 확정
+  openPop.hidden = true;
+  if (openPop._anchor && openPop._anchor.classList) openPop._anchor.classList.remove('on');
+  openPop = null;
+  return true;
+}
+document.addEventListener('pointerdown', e => {
+  if (openPop && !openPop.contains(e.target) && !(openPop._anchor && openPop._anchor.contains(e.target))) closePopovers();
+});
+window.addEventListener('resize', () => { if (openPop) positionPopover(openPop, openPop._anchor); });
+function openModal(id) { closePopovers(); $('#' + id).hidden = false; }
+function closeModal(id) { $('#' + id).hidden = true; }
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('pointerdown', e => {
+  if (e.target === m && m.id !== 'mRec') m.hidden = true;
+}));
+let toastTimer = 0;
+function toast(msg, opts = {}) {
+  const ms = opts.ms || (opts.action ? 6000 : 2800);
+  toastEl.innerHTML = '';
+  if (opts.spin) { const sp = document.createElement('span'); sp.className = 'spin'; toastEl.appendChild(sp); }
+  const span = document.createElement('span'); span.textContent = msg; toastEl.appendChild(span);
+  if (opts.action) {
+    const b = document.createElement('button');
+    b.className = 'toast-act'; b.textContent = opts.action.label;
+    b.addEventListener('click', () => { hideToast(); opts.action.fn(); });
+    toastEl.appendChild(b);
+  }
+  toastEl.classList.toggle('has-action', !!opts.action);
+  toastEl.style.bottom = ($('.controls').offsetHeight + 14) + 'px'; // 조작부 바로 위에 (타임라인을 가리지 않게)
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, ms);
+  if (pipUI) pipUI.toast(msg, Math.min(ms, 5000));
+}
+function hideToast() { toastEl.classList.remove('show', 'has-action'); }
+
+/* =====================================================================
+   소리 분석 — 파형 표시 · 자동 싱크
+   ===================================================================== */
+const AN_SR = 8000, AN_HOP = 80; // 8kHz로 풀어서 10ms 단위로 분석
+function analyzeAudio(s) {
+  if (s.audio) return Promise.resolve(s.audio);
+  if (s.audioPromise) return s.audioPromise;
+  const url = s.url, file = s.file;
+  const p = (async () => {
+    let res;
+    try {
+      if (!file) throw new Error('파일 없음');
+      if (file.size > MAX_SYNC_BYTES) throw new Error('파일이 너무 커요');
+      const buf = await file.arrayBuffer();
+      const ctx = new OfflineAudioContext(1, 1, AN_SR);
+      const ab = await ctx.decodeAudioData(buf);
+      res = buildAudioFeatures(ab);
+    } catch (err) {
+      res = { none: true, reason: String((err && err.message) || err) };
+    }
+    if (s.url === url) { s.audio = res; s.audioPromise = null; }
+    return res;
+  })();
+  s.audioPromise = p;
+  return p;
+}
+function buildAudioFeatures(ab) {
+  const n = ab.length, frames = Math.floor(n / AN_HOP);
+  if (frames < 50) return { none: true, reason: '너무 짧아요' };
+  const c0 = ab.getChannelData(0), c1 = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
+  const peaks = new Float32Array(frames), loge = new Float32Array(frames), onset = new Float32Array(frames);
+  let prev = 0, maxPk = 0;
+  for (let f = 0; f < frames; f++) {
+    let sum = 0, pk = 0;
+    const o = f * AN_HOP;
+    for (let j = 0; j < AN_HOP; j++) {
+      const x = c1 ? (c0[o + j] + c1[o + j]) * 0.5 : c0[o + j];
+      const y = x - 0.97 * prev; prev = x;
+      sum += y * y;
+      const ax = x < 0 ? -x : x;
+      if (ax > pk) pk = ax;
+    }
+    peaks[f] = pk;
+    if (pk > maxPk) maxPk = pk;
+    loge[f] = Math.log(1e-8 + sum / AN_HOP);
+  }
+  if (maxPk < 1e-3) return { none: true, reason: '소리가 없어요' };
+  // 소리가 커지는 순간(박자·박수 등)을 강조한 신호 → 서로 다른 녹음끼리 맞추기에 좋음
+  let mean = 0;
+  for (let f = 1; f < frames; f++) { const d = loge[f] - loge[f - 1]; onset[f] = d > 0 ? d : 0; mean += onset[f]; }
+  mean /= frames;
+  let v = 0;
+  for (let f = 0; f < frames; f++) { onset[f] -= mean; v += onset[f] * onset[f]; }
+  const sd = Math.sqrt(v / frames) || 1;
+  for (let f = 0; f < frames; f++) onset[f] /= sd;
+  const sample = [], stepS = Math.max(1, Math.floor(frames / 4000));
+  for (let f = 0; f < frames; f += stepS) sample.push(peaks[f]);
+  sample.sort((x, y) => x - y);
+  const norm = Math.max(1e-3, sample[Math.floor(sample.length * 0.98)] || maxPk);
+  return { rate: AN_SR / AN_HOP, peaks, onset, norm, dur: ab.duration };
+}
+function fft(re, im, inv) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const half = len >> 1, ang = (inv ? 2 : -2) * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let j = 0; j < half; j++) {
+        const a = i + j, b = a + half;
+        const vr = re[b] * cr - im[b] * ci, vi = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - vr; im[b] = im[a] - vi;
+        re[a] += vr; im[a] += vi;
+        const ncr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = ncr;
+      }
+    }
+  }
+  if (inv) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+}
+// 두 소리 신호를 겹쳐 보며 가장 잘 맞는 시간 차이를 찾음 (b가 a보다 lagSec초 늦음)
+function alignAudio(a, b) {
+  const A = a.onset, B = b.onset, rate = a.rate;
+  const minOv = Math.min(Math.round(rate * 8), Math.floor(Math.min(A.length, B.length) * 0.5));
+  const n = A.length + B.length;
+  let N = 1;
+  while (N < n) N <<= 1;
+  const ar = new Float64Array(N), ai = new Float64Array(N), br = new Float64Array(N), bi = new Float64Array(N);
+  ar.set(A); br.set(B);
+  fft(ar, ai, false); fft(br, bi, false);
+  for (let k = 0; k < N; k++) {
+    const xr = ar[k], xi = -ai[k], yr = br[k], yi = bi[k];
+    ar[k] = xr * yr - xi * yi; ai[k] = xr * yi + xi * yr;
+  }
+  fft(ar, ai, true);
+  const at = k => ar[k >= 0 ? k : N + k];
+  const kmin = -(A.length - minOv), kmax = B.length - minOv;
+  let best = -Infinity, bk = 0, sum = 0, sum2 = 0, cnt = 0;
+  for (let k = kmin; k <= kmax; k++) {
+    const ov = Math.min(A.length, B.length - k) - Math.max(0, -k);
+    if (ov < minOv) continue;
+    const val = at(k) / Math.sqrt(ov);
+    sum += val; sum2 += val * val; cnt++;
+    if (val > best) { best = val; bk = k; }
+  }
+  if (!cnt) return null;
+  const mean = sum / cnt, sd = Math.sqrt(Math.max(1e-12, sum2 / cnt - mean * mean));
+  let frac = 0;
+  if (bk > kmin && bk < kmax) {
+    const y0 = at(bk - 1), y1 = at(bk), y2 = at(bk + 1), den = y0 - 2 * y1 + y2;
+    if (den < 0) frac = clamp(0.5 * (y0 - y2) / den, -0.5, 0.5);
+  }
+  return { lagSec: (bk + frac) / rate, z: (best - mean) / sd };
+}
+// 찾은 시간 차이가 곡 전체에서 맞는지 여러 곳(12초 구간 4곳)에서 다시 확인.
+// 같은 음악이면 어디서나 ±40ms 안에서 다시 맞고, 다른 곡이면 구간마다 엇갈림.
+function verifyAlignment(a, b, lagSec) {
+  const A = a.onset, B = b.onset, rate = a.rate, lag = Math.round(lagSec * rate);
+  const lo = Math.max(0, -lag), hi = Math.min(A.length, B.length - lag), half = Math.round(rate * 6);
+  if (hi - lo < half * 2 + 10) return null; // 겹치는 부분이 짧으면 판단하지 않음
+  let good = 0;
+  const fracs = [0.15, 0.38, 0.62, 0.85];
+  for (const frac of fracs) {
+    const c = Math.round(lo + (hi - lo) * frac);
+    let best = -Infinity, bk = 0;
+    for (let k = -40; k <= 40; k++) {
+      let sum = 0, n = 0;
+      for (let i = c - half; i < c + half; i++) {
+        const j = i + lag + k;
+        if (i >= 0 && i < A.length && j >= 0 && j < B.length) { sum += A[i] * B[j]; n++; }
+      }
+      if (n > half && sum / n > best) { best = sum / n; bk = k; }
+    }
+    if (Math.abs(bk) <= 4) good++;
+  }
+  return good >= 3;
+}
+let syncBusy = false;
+const posLabel = s => `${posOf(s) + 1}번`;
+async function autoSync() {
+  if (syncBusy || st.rec) return;
+  const act = activeSlots().filter(s => s.ready && !s.live);
+  if (act.length < 2) { toast('자동 싱크는 영상이 2개 이상일 때 쓸 수 있어요. (카메라 칸은 제외)'); return; }
+  syncBusy = true; btnSync.classList.add('busy'); btnSync.disabled = true;
+  try {
+    for (let k = 0; k < act.length; k++) {
+      toast(`음악 소리를 분석하는 중… (${k + 1}/${act.length})`, { spin: true, ms: 120000 });
+      await analyzeAudio(act[k]);
+    }
+    const ref = act[0];
+    if (ref.audio.none) { toast(`${posLabel(ref)} 칸 영상에서 소리를 찾지 못했어요. 소리가 있는 영상을 맨 앞 칸에 두고 다시 해 보세요.`, { ms: 6000 }); return; }
+    const before = act.map(s => [s, s.offset]);
+    const results = [];
+    let changed = 0;
+    for (const s of act.slice(1)) {
+      if (s.audio.none) { results.push(`${posLabel(s)} 소리 없음`); continue; }
+      const r = alignAudio(ref.audio, s.audio);
+      if (!r || r.z < 4) { results.push(`${posLabel(s)} 음악이 달라 그대로 둠`); continue; }
+      const verified = verifyAlignment(ref.audio, s.audio, r.lagSec);
+      if (verified === false) { results.push(`${posLabel(s)} 음악이 달라 그대로 둠`); continue; }
+      s.offset = round3(ref.offset + r.lagSec);
+      changed++;
+      results.push(`${posLabel(s)} ${fmtOff(s.offset)}${verified === null && r.z < 7 ? '(확인 필요)' : ''}`);
+    }
+    recomputeDuration();
+    act.forEach(s => { updateCell(s); syncSlot(s, true); });
+    markDirty();
+    const undo = () => {
+      before.forEach(([s, o]) => { s.offset = o; updateCell(s); });
+      recomputeDuration();
+      for (const s of activeSlots()) syncSlot(s, true);
+      markDirty();
+    };
+    toast((changed ? '자동 싱크 완료 — ' : '자동 싱크 — ') + results.join(', '), { ms: 10000, action: changed ? { label: '되돌리기', fn: undo } : null });
+  } catch (err) {
+    console.error(err);
+    toast('자동 싱크 중 문제가 생겼어요: ' + ((err && err.message) || err));
+  } finally {
+    syncBusy = false; btnSync.classList.remove('busy'); btnSync.disabled = false;
+  }
+}
+
+/* 타임라인 파형 (소리가 나는 칸의 음악 모양) */
+let waveTimer = 0;
+function scheduleWave() { clearTimeout(waveTimer); waveTimer = setTimeout(refreshWave, 80); }
+function waveSourceSlot() {
+  const act = activeSlots().filter(s => s.ready && !s.live);
+  return act.find(s => !s.muted) || act[0] || null;
+}
+function refreshWave() {
+  const s = waveSourceSlot();
+  if (!s || !st.total) { timeline.classList.remove('has-wave'); return; }
+  if (!s.audio) {
+    timeline.classList.remove('has-wave');
+    if (!s.audioPromise && s.file && s.file.size <= MAX_WAVE_BYTES) analyzeAudio(s).then(scheduleWave);
+    return;
+  }
+  if (s.audio.none) { timeline.classList.remove('has-wave'); return; }
+  drawWave(s);
+  timeline.classList.add('has-wave');
+}
+function drawWave(s) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.max(1, Math.round(track.clientWidth * dpr)), H = Math.max(1, Math.round(28 * dpr));
+  for (const c of [waveBase, waveProg]) { if (c.width !== W) c.width = W; if (c.height !== H) c.height = H; }
+  const a = s.audio, T = st.total;
+  const gb = waveBase.getContext('2d'), gp = waveProg.getContext('2d');
+  gb.clearRect(0, 0, W, H); gp.clearRect(0, 0, W, H);
+  gb.fillStyle = 'rgba(150,160,180,.42)'; gp.fillStyle = '#6aa2ff';
+  const barW = Math.max(1, Math.round(2 * dpr)), step = barW + Math.max(1, Math.round(dpr));
+  const bars = Math.floor(W / step), len = a.peaks.length;
+  for (let i = 0; i < bars; i++) {
+    const t0 = i / bars * T + s.offset, t1 = (i + 1) / bars * T + s.offset;
+    const f0 = Math.max(0, Math.floor(t0 * a.rate)), f1 = Math.min(len, Math.ceil(t1 * a.rate));
+    let pk = 0;
+    for (let f = f0; f < f1; f++) if (a.peaks[f] > pk) pk = a.peaks[f];
+    const hh = Math.max(dpr, Math.pow(Math.min(1, pk / a.norm), 0.8) * (H - 4 * dpr));
+    const x = i * step, y = (H - hh) / 2;
+    gb.fillRect(x, y, barW, hh); gp.fillRect(x, y, barW, hh);
+  }
+}
+new ResizeObserver(() => scheduleWave()).observe(track);
+
+/* 프레임 수(fps) 알아내기 — 한 프레임씩 이동할 때 정확하게 */
+function watchFps(s) {
+  const v = s.v;
+  if (!v.requestVideoFrameCallback || s.fpsWatching || s.fpsSamples.length >= 40) return;
+  s.fpsWatching = true;
+  let lastMT = null, lastPF = null;
+  const cb = (now, md) => {
+    if (lastMT != null && md.presentedFrames - lastPF === 1 && st.rate <= 1.01) {
+      const d = md.mediaTime - lastMT;
+      if (d > 0.003 && d < 0.2) s.fpsSamples.push(d);
+      if (s.fpsSamples.length >= 8) {
+        const sorted = [...s.fpsSamples].sort((x, y) => x - y);
+        s.fps = clamp(Math.round(100 / sorted[sorted.length >> 1]) / 100, 10, 240);
+      }
+    }
+    lastMT = md.mediaTime; lastPF = md.presentedFrames;
+    if (!v.paused && s.fpsSamples.length < 40) v.requestVideoFrameCallback(cb);
+    else { s.fpsWatching = false; updateCell(s); }
+  };
+  v.requestVideoFrameCallback(cb);
+}
+
+/* =====================================================================
+   화면 캡처 (PNG)
+   ===================================================================== */
+function layoutRects(W, H) {
+  const L = st.layout, out = [];
+  L.cells.forEach((c, k) => {
+    const x = Math.round(c[0] / L.cols * W), y = Math.round(c[1] / L.rows * H);
+    out.push({ s: slotAt(k), x, y, w: Math.round((c[0] + c[2]) / L.cols * W) - x, h: Math.round((c[1] + c[3]) / L.rows * H) - y });
+  });
+  return out;
+}
+function drawLabel(ctx, text, r) {
+  const fs = Math.round(clamp(r.h * 0.045, 12, 44)), pad = Math.round(fs * 0.45);
+  ctx.save();
+  ctx.font = `700 ${fs}px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
+  let t = text;
+  const maxW = r.w - pad * 4;
+  if (ctx.measureText(t).width > maxW) {
+    while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+    t += '…';
+  }
+  const bw = ctx.measureText(t).width + pad * 2, bh = Math.round(fs * 1.5);
+  const bx = r.x + pad, by = r.y + r.h - bh - pad;
+  ctx.fillStyle = 'rgba(0,0,0,.6)';
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, Math.round(fs * 0.3)); else ctx.rect(bx, by, bw, bh);
+  ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle';
+  ctx.fillText(t, bx + pad, by + bh / 2 + 1);
+  ctx.restore();
+}
+function drawComposite(ctx, rects, labels) {
+  for (const r of rects) {
+    const s = r.s, v = s.v;
+    if (!s.url || !s.ready) { ctx.fillStyle = '#000'; ctx.fillRect(r.x, r.y, r.w, r.h); continue; }
+    if (v.readyState < 2 || !v.videoWidth) continue; // 탐색 중이면 이전 프레임 유지
+    const base = prefs.fit === 'cover' ? Math.max(r.w / v.videoWidth, r.h / v.videoHeight) : Math.min(r.w / v.videoWidth, r.h / v.videoHeight);
+    const z = s.zoom.z, dw = v.videoWidth * base * z, dh = v.videoHeight * base * z;
+    const fh = s.flipH !== st.mirrorAll, fv = s.flipV;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+    ctx.fillStyle = '#000'; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.translate(r.x + r.w / 2 + s.zoom.x * r.w, r.y + r.h / 2 + s.zoom.y * r.h);
+    ctx.scale(fh ? -1 : 1, fv ? -1 : 1);
+    ctx.drawImage(v, -dw / 2, -dh / 2, dw, dh);
+    ctx.restore();
+    if (labels && s.label) drawLabel(ctx, s.label, r);
+  }
+}
+const even = x => Math.max(2, Math.round(x / 2) * 2);
+function outSize(longSide, useSolo = false) {
+  const a = stageAspect(useSolo);
+  return a >= 1 ? [even(longSide), even(longSide / a)] : [even(longSide * a), even(longSide)];
+}
+function snapshot() {
+  if (!activeSlots().some(s => s.ready)) { toast('먼저 영상을 추가해 주세요.'); return; }
+  const [W, H] = outSize(1920, true);
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const rects = st.solo != null ? [{ s: slots[st.solo], x: 0, y: 0, w: W, h: H }] : layoutRects(W, H);
+  drawComposite(ctx, rects, prefs.labels);
+  c.toBlob(blob => {
+    if (!blob) { toast('캡처하지 못했어요.'); return; }
+    stage.classList.remove('flash'); void stage.offsetWidth; stage.classList.add('flash');
+    saveFile(blob, `캡처_${stamp()}.png`, '지금 화면을 사진으로 저장했어요. (다운로드 폴더)', 2800);
+  }, 'image/png');
+}
+
+/* =====================================================================
+   미니 창 — 다른 프로그램 위에 떠 있는 작은 창 (Document Picture-in-Picture)
+   ===================================================================== */
+let pipUI = null;
+const pipSupported = () => 'documentPictureInPicture' in window;
+async function togglePip() {
+  if (st.pip && !st.pip.closed) { closePip(); return; }
+  if (!slots.some(s => s.url)) { toast('먼저 영상을 추가해 주세요.'); return; }
+  if (!pipSupported()) { toast('이 브라우저는 미니 창을 지원하지 않아요. 최신 크롬이나 엣지에서 열어 주세요.', { ms: 5000 }); return; }
+  try { await openPip('mini'); }
+  catch (err) { console.warn(err); toast('미니 창을 열지 못했어요: ' + ((err && err.message) || err)); }
+}
+async function openPip(mode) {
+  if (st.pip && !st.pip.closed) { setPipMode(mode); return st.pip; }
+  const a = stageAspect(false), ctrlH = 78;
+  let w = 560, h = Math.round(w / a) + ctrlH;
+  if (h > 700) { h = 700; w = Math.round((h - ctrlH) * a); }
+  w = clamp(w, 360, 1000); h = clamp(h, 230, 760);
+  const pw = await documentPictureInPicture.requestWindow({ width: w, height: h });
+  st.pip = pw;
+  st.pipOwnedByExport = mode === 'export';
+  const d = pw.document;
+  const style = d.createElement('style');
+  style.textContent = $('#appStyle').textContent;
+  d.head.appendChild(style);
+  d.title = '간편 동영상 편집기 · 미니 창';
+  d.body.classList.add('pip-body');
+  pipUI = buildPipUI(d);
+  d.body.append(wrap, pipUI.root);
+  pipPlaceholder.hidden = false;
+  pw.addEventListener('pagehide', onPipClosed, { once: true });
+  pw.addEventListener('resize', () => fitStage());
+  d.addEventListener('keydown', onKeyDown);
+  d.addEventListener('keyup', onKeyUp);
+  d.addEventListener('pointerup', blurOnPointerUp);
+  setPipMode(mode);
+  delete uiLast.pct; delete uiLast.piptime;
+  syncPipStatic(); fitStage(); updatePipButton(); requestTick();
+  return pw;
+}
+function setPipMode(mode) {
+  st.pipMode = mode;
+  if (pipUI) pipUI.root.dataset.mode = mode;
+}
+function onPipClosed() {
+  st.pip = null; pipUI = null; st.pipMode = null;
+  mainArea.insertBefore(wrap, pipPlaceholder);
+  pipPlaceholder.hidden = true;
+  fitStage(); updatePipButton(); requestTick();
+  if (st.rec) {
+    attachRecCanvas(); updateRecModal();
+    toast('작은 창이 닫혀서 이 창에서 이어서 저장해요. 저장이 끝날 때까지 이 창을 띄워 두세요.', { ms: 6000 });
+  }
+}
+function closePip() { try { if (st.pip && !st.pip.closed) st.pip.close(); } catch {} }
+function updatePipButton() {
+  const open = !!(st.pip && !st.pip.closed);
+  btnPip.classList.toggle('on', open);
+  btnPip.title = open ? '미니 창 닫고 메인 창으로 돌아오기 (P)' : '작은 창으로 띄워서 다른 프로그램 위에서 계속 보기 (P)';
+}
+function buildPipUI(d) {
+  const root = d.createElement('div');
+  root.className = 'pip-ctrl';
+  root.dataset.mode = 'mini';
+  root.innerHTML = `
+    <div class="pip-tl"><div class="pip-track"><div class="pip-ab" hidden></div><div class="pip-fill"></div></div><div class="pip-head"></div></div>
+    <div class="pip-row pip-mini">
+      <button class="pbtn icon" data-pip="play" title="재생 / 일시정지 (Space)"></button>
+      <button class="pbtn icon" data-pip="back" title="5초 뒤로 (←)">${icon('back5', 16)}</button>
+      <button class="pbtn icon" data-pip="fwd" title="5초 앞으로 (→)">${icon('fwd5', 16)}</button>
+      <span class="pip-time"></span>
+      <span class="spacer"></span>
+      <button class="pbtn" data-pip="loop" title="구간 반복 켜기/끄기 (L)">${icon('repeat', 13)}<span class="hide-narrow">반복</span></button>
+      <button class="pbtn icon" data-pip="slower" title="느리게 (-)">−</button>
+      <span class="pip-rate"></span>
+      <button class="pbtn icon" data-pip="faster" title="빠르게 (=)">+</button>
+      <button class="pbtn icon" data-pip="mirror" title="좌우 반전 (M)">${icon('flipH', 14)}</button>
+      <button class="pbtn icon" data-pip="close" title="메인 창으로 돌아가기 (P)">${icon('shrink', 14)}</button>
+    </div>
+    <div class="pip-row pip-rec">
+      <span class="rec-dot"></span>
+      <span class="pip-rec-text">저장 준비 중…</span>
+      <span class="spacer"></span>
+      <span class="pip-thumb" title="저장되는 화면"></span>
+      <button class="pbtn" data-pip="recsave">여기까지 저장</button>
+      <button class="pbtn" data-pip="reccancel">취소</button>
+    </div>
+    <div class="pip-toast" hidden></div>`;
+  const q = sel => root.querySelector(sel);
+  const ui = {
+    root, track: q('.pip-track'), tl: q('.pip-tl'), fill: q('.pip-fill'), ab: q('.pip-ab'), head: q('.pip-head'), time: q('.pip-time'),
+    rate: q('.pip-rate'), play: q('[data-pip=play]'), loop: q('[data-pip=loop]'), mirror: q('[data-pip=mirror]'),
+    recText: q('.pip-rec-text'), thumb: q('.pip-thumb'), toastEl: q('.pip-toast'), toastTimer: 0,
+  };
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-pip]');
+    if (!b) return;
+    switch (b.dataset.pip) {
+      case 'play': togglePlay(); break;
+      case 'back': stepSec(-5); break;
+      case 'fwd': stepSec(5); break;
+      case 'loop': toggleLoop(); break;
+      case 'slower': setRate(st.rate - 0.05); break;
+      case 'faster': setRate(st.rate + 0.05); break;
+      case 'mirror': toggleMirror(); break;
+      case 'close': closePip(); break;
+      case 'recsave': finishExport(false); break;
+      case 'reccancel': finishExport(true); break;
+    }
+  });
+  ui.tl.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !st.total || st.rec) return;
+    ui.tl.setPointerCapture(e.pointerId);
+    const toT = x => { const r = ui.track.getBoundingClientRect(); return clamp((x - r.left) / r.width, 0, 1) * st.total; };
+    st.scrubbing = true; st.gapUntil = 0; countdownEl.hidden = true;
+    if (st.dir === -1) st.dir = 1;
+    st.t = toT(e.clientX);
+    const move = ev => { st.t = toT(ev.clientX); };
+    const up = () => {
+      ui.tl.removeEventListener('pointermove', move);
+      ui.tl.removeEventListener('pointerup', up);
+      ui.tl.removeEventListener('pointercancel', up);
+      st.scrubbing = false;
+      seek(st.t);
+    };
+    ui.tl.addEventListener('pointermove', move);
+    ui.tl.addEventListener('pointerup', up);
+    ui.tl.addEventListener('pointercancel', up);
+  });
+  ui.toast = (msg, ms = 3000) => {
+    const w = st.pip || window;
+    ui.toastEl.textContent = msg; ui.toastEl.hidden = false;
+    w.clearTimeout(ui.toastTimer);
+    ui.toastTimer = w.setTimeout(() => { ui.toastEl.hidden = true; }, ms);
+  };
+  return ui;
+}
+function syncPipStatic() {
+  if (!pipUI) return;
+  pipUI.play.innerHTML = icon(st.playing ? 'pause' : 'play', 16);
+  pipUI.loop.classList.toggle('on', st.loop);
+  pipUI.rate.textContent = st.rate.toFixed(2) + 'x';
+  pipUI.mirror.classList.toggle('on', st.mirrorAll);
+  const T = st.total || 1, [a, b] = loopRange();
+  pipUI.ab.hidden = !(st.loop || (st.A != null && st.B != null)) || !st.total;
+  pipUI.ab.style.left = a / T * 100 + '%';
+  pipUI.ab.style.width = Math.max(0, b - a) / T * 100 + '%';
+}
+
+/* =====================================================================
+   내보내기 — 화면 구성을 캔버스에 그려 실시간 녹화 (MediaRecorder)
+   ===================================================================== */
+function pickMime() {
+  if (!window.MediaRecorder) return null;
+  const list = [
+    'video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1,opus',
+    'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm',
+  ];
+  return list.find(m => MediaRecorder.isTypeSupported(m)) || '';
+}
+const Q_FACTOR = { std: 0.07, high: 0.12, max: 0.2 };
+let AC = null, audioDest = null;
+function getAC() {
+  try {
+    if (!AC) AC = new AudioContext();
+    if (AC.state === 'suspended') AC.resume().catch(() => {});
+    return AC;
+  } catch { return null; }
+}
+function beep(freq, dur, delay = 0) {
+  const ac = AC;
+  if (!ac || ac.state !== 'running') return;
+  const t0 = ac.currentTime + delay;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(ac.destination);
+  o.start(t0); o.stop(t0 + dur + 0.03);
+}
+function waitSeeked(ms) {
+  const list = slots.filter(s => s.url && s.v.seeking);
+  return Promise.race([
+    Promise.all(list.map(s => new Promise(r => s.v.addEventListener('seeked', r, { once: true })))),
+    new Promise(r => setTimeout(r, ms)),
+  ]);
+}
+async function ensureAudioGraph() {
+  try {
+    const ac = getAC();
+    if (!ac) return false;
+    if (!audioDest) audioDest = ac.createMediaStreamDestination();
+    if (ac.state !== 'running') await Promise.race([ac.resume(), new Promise(r => setTimeout(r, 800))]);
+    if (ac.state !== 'running') return false; // 오디오 엔진이 막혀 있으면 소리 없이 저장 (재생 소리는 그대로)
+    // 영상이 위치를 찾는 도중에 소리 경로를 바꾸면 브라우저에서 영상이 멈출 수 있어 끝날 때까지 기다림
+    if (slots.some(s => !s.src)) await waitSeeked(3000);
+    for (const s of slots) {
+      if (s.src) continue;
+      s.src = ac.createMediaElementSource(s.v);
+      s.src.connect(ac.destination);
+      s.src.connect(audioDest);
+    }
+    return true;
+  } catch (err) { console.warn(err); return false; }
+}
+
+let exportHandle = null;
+const exSec = $('#exSec');
+function exportRange() {
+  const v = (document.querySelector('input[name=exRange]:checked') || {}).value;
+  if (v === 'ab' && st.A != null && st.B != null) return loopRange();
+  if (v === 'sec') {
+    const sec = st.sections[+exSec.value];
+    if (sec) return [clamp(sec.a, 0, st.total), clamp(sec.b, 0, st.total)];
+  }
+  return [0, st.total];
+}
+function refreshExportDialog() {
+  const hasAB = st.A != null && st.B != null && st.B > st.A;
+  $('#exRangeAB').disabled = !hasAB;
+  $('#exAbWrap').classList.toggle('disabled', !hasAB);
+  const prevSec = exSec.value;
+  exSec.innerHTML = '';
+  st.sections.forEach((sec, i) => exSec.add(new Option(`${sec.name} (${fmtShort(sec.a)}–${fmtShort(sec.b)})`, i)));
+  if (prevSec && +prevSec < st.sections.length) exSec.value = prevSec;
+  const hasSec = st.sections.length > 0;
+  $('#exRangeSec').disabled = !hasSec; exSec.disabled = !hasSec;
+  $('#exSecWrap').classList.toggle('disabled', !hasSec);
+  const checked = document.querySelector('input[name=exRange]:checked');
+  if (!checked || checked.disabled) document.querySelector('input[name=exRange][value=all]').checked = true;
+  $('#exAllLen').textContent = `(${fmt(st.total)})`;
+  $('#exAbLen').textContent = hasAB ? `(${fmtShort(st.A)} ~ ${fmtShort(st.B)})` : '(A·B 지점 없음)';
+  $('#exRes').value = String(prefs.ex.res);
+  $('#exFps').value = String(prefs.ex.fps);
+  $('#exAudio').checked = prefs.ex.audio;
+  $('#exLabels').checked = prefs.ex.labels;
+  const [w, h] = outSize(prefs.ex.res);
+  const L = st.layout;
+  $('#exSize').textContent = `${w} × ${h}` + (L.cells.length > 1 ? ` · 한 칸 약 ${Math.round(w / L.cols)} × ${Math.round(h / L.rows)}` : '');
+  const [a, b] = exportRange();
+  $('#exRate').textContent = st.rate.toFixed(2) + 'x';
+  $('#exEta').textContent = fmtLen((b - a) / st.rate) + (st.rate !== 1 ? ` (영상 ${fmtLen(b - a)} ÷ ${st.rate}배속)` : '');
+  const mime = pickMime();
+  $('#exFmt').textContent = mime == null ? '이 브라우저는 저장을 지원하지 않아요' : (mime.startsWith('video/mp4') ? 'MP4' : 'WebM');
+  $('#exStart').disabled = mime == null;
+  const canPip = pipSupported();
+  $('#exPip').checked = canPip && prefs.ex.pip;
+  $('#exPip').disabled = !canPip;
+  $('#exPipWrap').classList.toggle('disabled', !canPip);
+  $('#exPipNote').hidden = canPip;
+  $('#exPipNote').textContent = isTouch()
+    ? '저장하는 동안 이 화면을 켜 둔 채로 기다려 주세요. 다른 앱으로 가면 잠시 멈췄다가, 돌아오면 이어서 저장해요.'
+    : '이 브라우저는 작은 창을 지원하지 않아요. 저장하는 동안 이 창을 화면에 띄워 두세요. (최신 크롬·엣지 권장)';
+  $('#exPipWrap').hidden = !canPip && isTouch();
+  $('#exDestField').hidden = !('showSaveFilePicker' in window);
+  $('#exDest').textContent = exportHandle ? exportHandle.name : '다운로드 폴더';
+  $('#exDest').title = exportHandle ? '직접 고른 위치에 저장해요' : '브라우저의 다운로드 폴더에 저장해요';
+  $('#exPickReset').hidden = !exportHandle;
+}
+makeSeg($('#segQ'), [['std', '보통'], ['high', '높음'], ['max', '최고']], prefs.ex.q, v => { prefs.ex.q = v; savePrefs(); });
+$('#exRes').addEventListener('change', e => { prefs.ex.res = +e.target.value; savePrefs(); refreshExportDialog(); });
+$('#exFps').addEventListener('change', e => { prefs.ex.fps = +e.target.value; savePrefs(); });
+$('#exAudio').addEventListener('change', e => { prefs.ex.audio = e.target.checked; savePrefs(); });
+$('#exLabels').addEventListener('change', e => { prefs.ex.labels = e.target.checked; savePrefs(); });
+$('#exPip').addEventListener('change', e => { prefs.ex.pip = e.target.checked; savePrefs(); });
+document.querySelectorAll('input[name=exRange]').forEach(r => r.addEventListener('change', refreshExportDialog));
+exSec.addEventListener('change', () => { $('#exRangeSec').checked = true; refreshExportDialog(); });
+$('#exPick').addEventListener('click', async () => {
+  try {
+    const mime = pickMime() || '', ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
+    exportHandle = await window.showSaveFilePicker({
+      suggestedName: `편집영상_${stamp()}.${ext}`,
+      types: [{ description: ext === 'mp4' ? 'MP4 동영상' : 'WebM 동영상', accept: { [ext === 'mp4' ? 'video/mp4' : 'video/webm']: ['.' + ext] } }],
+    });
+  } catch (err) {
+    if (err && err.name !== 'AbortError') toast('저장 위치를 고를 수 없어요: ' + err.message);
+  }
+  refreshExportDialog();
+});
+$('#exPickReset').addEventListener('click', () => { exportHandle = null; refreshExportDialog(); });
+$('#btnExport').addEventListener('click', () => {
+  if (st.rec) return;
+  if (!activeSlots().some(s => s.ready)) { toast('먼저 영상을 추가해 주세요.'); return; }
+  if (st.playing) pause();
+  refreshExportDialog();
+  openModal('mExport');
+  warmEncoderOnce();
+});
+$('#exCancel').addEventListener('click', () => closeModal('mExport'));
+$('#exStart').addEventListener('click', startExport);
+$('#recCancel').addEventListener('click', () => finishExport(true));
+$('#recStopSave').addEventListener('click', () => finishExport(false));
+
+const BASE_TITLE = document.title;
+function setTitle(t) {
+  document.title = t;
+  if (st.pip && !st.pip.closed) st.pip.document.title = t;
+}
+
+async function startExport() {
+  if (st.rec) return;
+  const [startT, endT] = exportRange();
+  if (endT - startT < 0.2) { toast('저장할 구간이 너무 짧아요.'); return; }
+  const o = { ...prefs.ex, pip: $('#exPip').checked };
+  const handle = exportHandle;
+  exportHandle = null;
+  // 작은 창은 클릭 직후에만 열 수 있으므로 가장 먼저 엶
+  if (o.pip && pipSupported()) {
+    try { await openPip('export'); }
+    catch (err) { console.warn(err); toast('작은 창을 열지 못해 이 창에서 저장해요. 저장이 끝날 때까지 이 창을 띄워 두세요.', { ms: 6000 }); }
+  }
+  closeModal('mExport');
+  if (st.solo != null) setSolo(null);
+  if (st.playing) pause();
+  const fps = o.fps;
+  const [W, H] = outSize(o.res);
+  const withAudio = o.audio && await ensureAudioGraph();
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d', { alpha: false });
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const vStream = canvas.captureStream(fps);
+  const tracks = [...vStream.getVideoTracks()];
+  if (withAudio && audioDest) tracks.push(...audioDest.stream.getAudioTracks());
+  const stream = new MediaStream(tracks);
+
+  const mime = pickMime();
+  const vbps = clamp(Math.round(W * H * fps * (Q_FACTOR[o.q] || 0.12)), 2_000_000, 60_000_000);
+  let rec;
+  try { rec = new MediaRecorder(stream, { mimeType: mime || undefined, videoBitsPerSecond: vbps, audioBitsPerSecond: 192000 }); }
+  catch {
+    try { rec = new MediaRecorder(stream); }
+    catch { toast('이 브라우저에서는 저장을 시작할 수 없어요.'); vStream.getTracks().forEach(t => t.stop()); afterExportPip(''); return; }
+  }
+  const type = (rec.mimeType || mime || 'video/webm').split(';')[0];
+  const ext = type.includes('mp4') ? 'mp4' : 'webm';
+  let writable = null;
+  if (handle) {
+    try { writable = await handle.createWritable(); }
+    catch (err) { console.warn(err); toast('고른 위치에 저장할 수 없어서 다운로드 폴더에 저장해요.', { ms: 5000 }); }
+  }
+  const R = {
+    rec, canvas, ctx, W, H, startT, endT, vStream, type, ext, chunks: [], started: false, done: false, suspended: false,
+    labels: o.labels, rects: layoutRects(W, H), saved: { loop: st.loop },
+    handle: writable ? handle : null, writable, writeChain: Promise.resolve(), writeError: null,
+    name: writable ? handle.name : `편집영상_${stamp()}.${ext}`, lastTitleAt: 0,
+  };
+  rec.ondataavailable = e => {
+    if (!e.data || !e.data.size) return;
+    if (R.writable) R.writeChain = R.writeChain.then(() => R.writable.write(e.data)).catch(err => { R.writeError = err; });
+    else R.chunks.push(e.data);
+  };
+  rec.onerror = e => { console.error(e); toast('녹화 중 문제가 생겼어요. 해상도를 낮춰 다시 해 보세요.', { ms: 5000 }); finishExport(true); };
+  st.rec = R;
+  st.loop = false; st.dir = 1; st.gapUntil = 0; countdownEl.hidden = true;
+
+  attachRecCanvas();
+  $('#recBar').style.width = '0%'; $('#recPct').textContent = '0%'; $('#recTime').textContent = '준비 중…';
+  updateRecModal();
+  openModal('mRec');
+
+  // 구간보다 조금 앞에서 재생을 시작해 두고, 소리와 화면이 모두 움직이는 상태에서 녹화를 시작함
+  // (멈춘 상태에서 녹화를 시작하면 소리·화면 시간이 어긋나고, 시작 직후 끊김은 구간 0.3초 전 여유 부분에서 흡수)
+  startRecPlayback(R, startT, Math.min(LEAD, startT));
+  await waitSeeked(3000);
+  if (st.rec !== R) return; // 그 사이 취소됨
+  drawComposite(ctx, R.rects, R.labels);
+  R.started = true;
+  R.playAt = performance.now(); R.playT = st.t;
+  play();
+}
+const PREROLL = 1.0, LEAD = 0.3;
+function startRecPlayback(R, from, lead) {
+  R.gateT = from; R.lead = lead; R.retried = false;
+  seek(Math.max(0, from - lead - PREROLL));
+}
+// 처음 저장할 때 인코더를 불러오느라 끊기지 않게, 내보내기 창을 열 때 작은 화면으로 한 번 미리 깨워 둠
+let encoderWarmed = false;
+function warmEncoderOnce() {
+  if (encoderWarmed || !window.MediaRecorder) return;
+  encoderWarmed = true;
+  try {
+    const mime = pickMime() || '';
+    const vOnly = mime.startsWith('video/mp4') ? ['video/mp4;codecs=avc1', 'video/mp4'] : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    const m = vOnly.find(x => MediaRecorder.isTypeSupported(x));
+    const c = document.createElement('canvas'); c.width = 640; c.height = 360;
+    const g = c.getContext('2d'), cs = c.captureStream(30);
+    const r = new MediaRecorder(cs, m ? { mimeType: m } : undefined);
+    r.ondataavailable = () => {};
+    r.start();
+    let n = 0;
+    const iv = setInterval(() => {
+      g.fillStyle = n % 2 ? '#101010' : '#202020'; g.fillRect(0, 0, 640, 360);
+      if (++n > 20) { clearInterval(iv); try { r.stop(); } catch {} cs.getTracks().forEach(t => t.stop()); }
+    }, 33);
+  } catch (err) { console.warn(err); }
+}
+// 모든 칸이 지금 시간에 맞는 프레임을 실제로 보여주고 있는지
+function framesReady() {
+  for (const s of activeSlots()) {
+    if (!inRange(s) || !s.v.requestVideoFrameCallback) continue;
+    if (s.shownMT == null || Math.abs(s.shownMT - (st.t + s.offset)) > 0.25) return false;
+  }
+  return true;
+}
+function attachRecCanvas() {
+  const R = st.rec;
+  if (!R) return;
+  const host = pipUI && st.pip && !st.pip.closed ? pipUI.thumb : $('#recPreview');
+  host.innerHTML = '';
+  host.appendChild(R.canvas);
+}
+function updateRecModal() {
+  const inPip = !!(pipUI && st.pip && !st.pip.closed);
+  $('#recPreview').hidden = inPip;
+  $('#recPipNote').hidden = !inPip;
+}
+function suspendRec(R) {
+  R.suspended = true;
+  const wasRecording = R.rec.state === 'recording';
+  if (wasRecording) R.rec.pause();
+  pause();
+  R.resumeAt = wasRecording ? st.t : R.gateT; // 여기까지 녹화됨
+  $('#recTitle').textContent = '잠시 멈춤 — 창을 다시 띄우면 이어서 저장해요';
+  setTitle('⏸ 저장 일시정지 · ' + BASE_TITLE);
+}
+function resumeRec(R) {
+  R.suspended = false;
+  $('#recTitle').textContent = '저장 중…';
+  const from = R.resumeAt != null ? R.resumeAt : R.gateT;
+  if (from >= R.endT - 0.05) { finishExport(false); return; }
+  // 멈춘 지점보다 조금 앞에서 다시 재생하고, 정확히 그 지점에 닿으면 녹화를 이어감 (처음 시작 전이면 여유 구간 포함)
+  startRecPlayback(R, from, R.rec.state === 'inactive' ? R.lead : 0);
+  R.playAt = performance.now(); R.playT = st.t;
+  play();
+}
+function recordTick() {
+  const R = st.rec;
+  if (!R.started || R.suspended) return;
+  drawComposite(R.ctx, R.rects, R.labels);
+  if (R.rec.state !== 'recording') {
+    // 영상이 실제로 움직이고, 녹화를 시작(재개)할 지점에 닿았을 때만 녹화기를 켬
+    const startAt = R.gateT - R.lead;
+    const moving = st.t > R.playT + 0.001 || performance.now() - R.playAt > 8000;
+    if (!moving || st.t < startAt - 0.005) return;
+    if (!framesReady() && !R.retried) {
+      // 화면이 소리를 아직 못 따라옴 (탐색이 느린 파일): 시작 지점을 0.25초 넘길 때까지만 기다리고,
+      // 그래도 안 되면 한 번 더 앞에서부터 다시 재생해 여유를 줌. 두 번째에는 시작 지점에서 바로 녹화 (내용이 잘리지 않게)
+      if (st.t < startAt + 0.25) return;
+      R.retried = true;
+      pause(); seek(Math.max(0, startAt - PREROLL - 2));
+      R.playAt = performance.now(); R.playT = st.t;
+      play();
+      return;
+    }
+    if (R.rec.state === 'inactive') R.rec.start(1000); else R.rec.resume();
+  }
+  const span = R.endT - R.startT, p = clamp((st.t - R.startT) / span, 0, 1);
+  const pct = Math.floor(p * 100), remain = fmtLen((R.endT - st.t) / st.rate);
+  $('#recBar').style.width = (p * 100).toFixed(1) + '%';
+  $('#recPct').textContent = pct + '%';
+  $('#recTime').textContent = `${fmt(st.t)} / ${fmt(R.endT)}  ·  남은 시간 약 ${remain}`;
+  if (pipUI) {
+    pipUI.recText.textContent = `저장 중 ${pct}% · 남은 시간 약 ${remain}`;
+    pipUI.fill.style.width = (p * 100).toFixed(2) + '%';
+    pipUI.head.style.left = (p * 100).toFixed(2) + '%';
+  }
+  const now = performance.now();
+  if (now - R.lastTitleAt > 500) { R.lastTitleAt = now; setTitle(`(${pct}%) 저장 중 · ${BASE_TITLE}`); }
+  if (st.t >= R.endT - 0.01 || !st.playing) finishExport(false);
+}
+function finishExport(cancel) {
+  const R = st.rec;
+  if (!R || R.done) return;
+  R.done = true;
+  st.rec = null;
+  pause();
+  st.loop = R.saved.loop;
+  updateAB();
+  closeModal('mRec');
+  $('#recTitle').textContent = '저장 중…';
+  setTitle(BASE_TITLE);
+  const finalize = async () => {
+    R.vStream.getTracks().forEach(t => t.stop());
+    if (cancel) {
+      if (R.writable) { try { await R.writable.abort(); } catch {} try { if (R.handle.remove) await R.handle.remove(); } catch {} }
+      toast('저장을 취소했어요.');
+      afterExportPip('저장을 취소했어요.');
+      return;
+    }
+    let msg;
+    if (R.writable) {
+      await R.writeChain;
+      try {
+        if (R.writeError) throw R.writeError;
+        await R.writable.close();
+        msg = `저장 완료: ${R.name}`;
+      } catch (err) {
+        console.error(err);
+        try { await R.writable.abort(); } catch {}
+        toast('파일을 쓰는 중 문제가 생겼어요: ' + ((err && err.message) || err), { ms: 7000 });
+        afterExportPip('저장하지 못했어요.');
+        return;
+      }
+    } else {
+      const blob = new Blob(R.chunks, { type: R.type });
+      if (!blob.size) { toast('저장된 내용이 없어요.'); afterExportPip('저장된 내용이 없어요.'); return; }
+      saveFile(blob, R.name, `저장 완료: ${R.name} (${(blob.size / 1048576).toFixed(1)}MB) — 다운로드 폴더를 확인하세요.`);
+    }
+    if (msg) toast(msg, { ms: 7000 });
+    beep(988, 0.12); beep(1319, 0.22, 0.14);
+    setTitle('✅ 저장 완료 · ' + BASE_TITLE);
+    setTimeout(() => { if (!st.rec) setTitle(BASE_TITLE); }, 8000);
+    afterExportPip('✅ 저장 완료!');
+  };
+  if (R.rec.state === 'inactive') { if (!cancel && !R.chunks.length) { R.vStream.getTracks().forEach(t => t.stop()); toast('저장된 내용이 없어요.'); afterExportPip(''); return; } finalize(); return; }
+  R.rec.onstop = () => { finalize(); };
+  R.rec.stop();
+}
+function afterExportPip(msg) {
+  if (!st.pip || st.pip.closed) return;
+  if (st.pipOwnedByExport) {
+    if (msg && pipUI) pipUI.toast(msg, 2500);
+    const w = st.pip;
+    w.setTimeout(() => { if (!st.rec && st.pip === w) closePip(); }, msg ? 2200 : 0);
+  } else setPipMode('mini');
+}
+window.addEventListener('beforeunload', e => { if (st.rec) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('pagehide', () => { clearTimeout(projTimer); saveProject(); });
+
+/* =====================================================================
+   시작
+   ===================================================================== */
+stage.classList.toggle('fit-cover', prefs.fit === 'cover');
+stage.classList.toggle('show-labels', prefs.labels);
+applyLayout();
+setRate(1);
+setVolume(prefs.volume);
+$('#btnVolIcon').innerHTML = icon('vol', 17);
+updatePlayBtn(); updateAB(); renderSections(); updateLoopSummary(); updateRampUI(); updateWelcome(); updatePipButton();
+updateCtrlMoreBtn();
+btnPip.hidden = !pipSupported(); // 미니 창은 PC 크롬·엣지에서만
+startTicker();
+requestTick();
+
+// 테스트·확장용
+window.editor = {
+  st, slots, prefs, LAYOUTS,
+  loadInto: (pos, blob, name) => { loadInto(slotAt(pos), blob, name); autoLayout(); },
+  slotAt, setLayout, seek, play, pause, setRate, setA, setB, clearAB, toggleLoop, saveSection, useSection,
+  autoSync, analyzeAudio, alignAudio, snapshot, setZoom, swapCells, setSolo, changeOffset,
+  openPip, closePip, startExport, finishExport, suspendRec, resumeRec, drawComposite, layoutRects, refreshExportDialog,
+  makeProjectData, applyProject, checkProject, saveProject,
+  addCamera, loadCamera, openCellMenu, cellAction,
+  get gateClosed() { return gateClosed; }, get pipUI() { return pipUI; },
+};
+</script>
+</body>
+</html>
